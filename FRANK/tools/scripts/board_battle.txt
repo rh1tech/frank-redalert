@@ -1,0 +1,28 @@
+# frank-redalert: a heavy battle, the same every run: Allies mission 1,
+# the map revealed, 15 heavy tanks and 20 riflemen for each side around
+# the view, everyone hunting. Frame times, recording, screenshots.
+0 fps
++0 flick on
++15000 mouse 320 300
++0 click 320 230
++3000 click 500 251
++3000 click 258 227
++8000 key escape
++12000 fps
++0 noend
++0 reveal
++0 spawn 15 mtank
++0 spawn 20 e1
++0 spawn 15 htank enemy
++0 spawn 20 e3 enemy
++0 units
++2000 fps
++0 record battle 15
++10000 fps
++0 snap battle1
++5000 fps
++0 snap battle2
++0 units
++10000 fps
++0 units
++0 quit

@@ -1,0 +1,24 @@
+#!/bin/sh
+#
+# frank-redalert — Command & Conquer: Red Alert for RP2350 (FRANK M2)
+#
+# Copyright (c) 2026 Mikhail Matveev <xtreme@rh1.tech>
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# pre-commit — refuses AI-tool files (.claude/, CLAUDE.md, .cursor/,
+# AGENTS.md...) and Red Alert game data or build output (MIX files, movies,
+# sounds, firmware images, captures) in a commit. Installed by
+# FRANK/tools/install-hooks.sh.
+
+bad=$(git diff --cached --name-only --diff-filter=ACMR | grep -iE \
+    -e '(^|/)\.claude(/|$)' -e '(^|/)CLAUDE(\.local)?\.md$' -e '(^|/)AGENTS\.md$' -e '(^|/)GEMINI\.md$' \
+    -e '(^|/)\.cursor(/|$)' -e '(^|/)\.cursorrules$' -e '(^|/)\.aider' -e '(^|/)\.github/copilot' \
+    -e '\.(mix|vqa|vqp|aud|shp|pal|cps|wsa|iso|zip|uf2|elf|bin|ppm|mp4|wav)$')
+
+if [ -n "$bad" ]; then
+    echo "pre-commit: these files must not be committed:" >&2
+    echo "$bad" | sed 's/^/  /' >&2
+    echo "unstage them (git restore --staged FILE)" >&2
+    exit 1
+fi
+exit 0

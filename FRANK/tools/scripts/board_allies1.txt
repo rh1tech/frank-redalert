@@ -1,0 +1,22 @@
+# frank-redalert: from the menu into Allies mission 1 ("Find Einstein"):
+# frame times on the menu and in the mission, an HDMI recording with
+# sound and screenshots. Start right after a boot (the menu is up ~15 s
+# after it once the MIX cache is in flash).
+0 fps
++15000 fps
++0 mouse 320 300
++0 fps
++10000 fps
++0 snap menu
++0 click 320 230
++3000 click 500 251
++3000 click 258 227
++0 record briefing 6
++8000 key escape
++15000 fps
++0 record mission 12
++10000 fps
++0 snap mission
++0 click 300 160
++3000 fps
++0 quit

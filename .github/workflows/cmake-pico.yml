@@ -1,0 +1,83 @@
+name: CMake on Pico
+
+on:
+  push:
+#    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  build:
+    runs-on: ${{ matrix.os }}
+
+    strategy:
+      matrix:
+        os: [ubuntu-latest]
+        build_type: [Release]
+        board: [pimoroni_pico_plus2_rp2350, pimoroni_pico_plus2_w_rp2350]
+        extra_board: [display_pack, presto, vgaboard]
+        exclude:
+          # presto is a bit of a hack, but don't bother with a non-wifi version
+          - board: pimoroni_pico_plus2_rp2350
+            extra_board: presto
+        include:
+          # unique board/extra combo
+          - os: ubuntu-latest
+            build_type: Release
+            board: solderparty_rp2350_stamp_xl
+          - os: ubuntu-latest
+            build_type: Release
+            board: adafruit_fruit_jam
+
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Checkout Pico SDK
+      uses: actions/checkout@v7
+      with:
+        repository: raspberrypi/pico-sdk
+        ref: 2.2.0
+        path: pico-sdk
+        submodules: true
+
+    # need to install Pico-PIO-USB for fruit jam
+    - name: Get TinyUSB deps
+      working-directory: pico-sdk
+      run: |
+        lib/tinyusb/tools/get_deps.py rp2040
+        cd lib/tinyusb/hw/mcu/raspberry_pi/Pico-PIO-USB
+        git fetch && git checkout d15f0c62ac22348a8708e1626525fdba9466e1ee
+
+    - name: Install toolchain
+      run: sudo apt update && sudo apt install gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib
+
+    - name: Set reusable strings
+      # Turn repeated input strings (such as the build output directory) into step outputs. These step outputs can be used throughout the workflow file.
+      id: strings
+      shell: bash
+      run: |
+        echo "build-output-dir=${{ github.workspace }}/build" >> "$GITHUB_OUTPUT"
+        echo "build-install-dir=${{ github.workspace }}/build/install" >> "$GITHUB_OUTPUT"
+        echo "artifact-name=${{github.event.repository.name}}-${{github.sha}}-${{matrix.board}}-${{matrix.extra_board}}" >> "$GITHUB_OUTPUT"
+
+    - name: Configure CMake
+      run: >
+        cmake -B ${{ steps.strings.outputs.build-output-dir }}
+        -DCMAKE_INSTALL_PREFIX=${{ steps.strings.outputs.build-install-dir }}
+        -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
+        -DPICO_SDK_PATH=${{ github.workspace }}/pico-sdk
+        -DPICO_BOARD=${{ matrix.board }}
+        -DEXTRA_BOARD=${{ matrix.extra_board }}
+        -S ${{ github.workspace }}
+
+    - name: Build
+      run: cmake --build ${{ steps.strings.outputs.build-output-dir }} --config ${{ matrix.build_type }}
+
+    - name: Prepare Artifact
+      run: cmake --build ${{ steps.strings.outputs.build-output-dir }} --config ${{ matrix.build_type }} --target install
+ 
+    - name: Upload Artifact
+      uses: actions/upload-artifact@v7
+      with:
+        name: ${{ steps.strings.outputs.artifact-name }}
+        path: ${{ steps.strings.outputs.build-install-dir }}

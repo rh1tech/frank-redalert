@@ -1,0 +1,19 @@
+# frank-redalert: the battle of board_battle.txt, profiled (prof 8 while
+# all 96 units fight): FRANK/tools/prof.py LOG build/m2/RA/frank-redalert.elf
+0 fps
++0 flick on
++15000 mouse 320 300
++0 click 320 230
++3000 click 500 251
++3000 click 258 227
++8000 key escape
++12000 noend
++0 reveal
++0 spawn 15 mtank
++0 spawn 20 e1
++0 spawn 15 htank enemy
++0 spawn 20 e3 enemy
++1000 fps
++0 prof 8
++10000 fps
++0 quit

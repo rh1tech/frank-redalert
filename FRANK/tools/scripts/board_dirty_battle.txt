@@ -1,0 +1,21 @@
+# frank-redalert: the dirty-row copy checked in a battle (Allies 1, 96
+# units): which calls mark rows, and whether a partial copy left any row of
+# the screen different from the hidden page. Start right after a boot.
+0 fps
++25000 click 320 230
++3000 click 500 251
++3000 click 258 227
++8000 key escape
++15000 dirty
++5000 dirty
++0 noend
++0 reveal
++0 spawn 15 mtank
++0 spawn 20 e1
++0 spawn 15 htank enemy
++0 spawn 20 e3 enemy
++0 fps
++8000 dirty
++8000 dirty
++0 fps
++0 quit
