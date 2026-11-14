@@ -9,13 +9,21 @@
  * 22050 Hz mono) is pulled by a timer on core 0 into an SRAM ring, kept
  * AHEAD samples past the playback; the HSTX interrupt on core 1 takes one
  * sample per audio frame (the data islands interpolate 22050 to 44100,
- * HSTX_AUDIO_SRC_DIV=2) and never waits on PSRAM.
+ * HSTX_AUDIO_SRC_DIV=2) and never waits on PSRAM. The AUDIO=I2S build uses
+ * upstream's PICOLIB/driver/audio_i2s.cpp instead (the DAC); only the
+ * report is here then.
  */
 
 #include "pico/stdlib.h"
 #include "hardware/sync.h"
 
+#include <stdio.h>
+
 #include "driver/audio.h"
+
+#ifdef FRANK_AUDIO_I2S
+void Frank_Audio_Report(void) { printf("AUDIO I2S DAC\n"); }
+#else
 extern "C" {
 #include "hstx_data_island_queue.h"
 }
@@ -73,7 +81,6 @@ void init_audio()
 bool audio_available() { return true; }
 
 /* "fps": the sound output since the last call */
-#include <stdio.h>
 void Frank_Audio_Report(void)
 {
     static uint32_t last_play, last_under;
@@ -83,3 +90,4 @@ void Frank_Audio_Report(void)
     last_play = p;
     last_under = u;
 }
+#endif

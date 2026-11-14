@@ -491,20 +491,24 @@ void GScreenClass::Blit_Display(void)
 			extern bool Frank_Dirty_Next(int *y0, int *y1);
 			extern void Frank_Dirty_Clear(void);
 			extern void Frank_Blit_Rows(int rows);
+			// frank-ra: the copy kept off the scan line (FRANK/display_frank.cpp)
+			extern void Frank_Copy_Rows(const unsigned char *src, int src_pitch, unsigned char *dst, int dst_pitch, int width, int y0, int y1);
+			int frank_hp = HidPage.Get_XAdd() + HidPage.Get_Width() + HidPage.Get_Pitch();
+			int frank_sp = SeenBuff.Get_XAdd() + SeenBuff.Get_Width() + SeenBuff.Get_Pitch();
 			static unsigned frank_copies;
-			Frank_Dirty_Page(HidPage.Get_Offset(), HidPage.Get_XAdd() + HidPage.Get_Width() + HidPage.Get_Pitch(), HidPage.Get_Height());
+			Frank_Dirty_Page(HidPage.Get_Offset(), frank_hp, HidPage.Get_Height());
 			if (IsToRedraw || (++frank_copies & 7) == 0) {
 				Frank_Dirty_Clear();
-				HidPage.Blit(SeenBuff , 0 , 0 , 0 , 0 , HidPage.Get_Width() , HidPage.Get_Height() , false );
+				Frank_Copy_Rows(HidPage.Get_Offset(), frank_hp, SeenBuff.Get_Offset(), frank_sp, HidPage.Get_Width(), 0, HidPage.Get_Height());
 				Frank_Blit_Rows(HidPage.Get_Height());
 			} else {
 				int frank_y0, frank_y1;
 				while (Frank_Dirty_Next(&frank_y0, &frank_y1)) {
-					HidPage.Blit(SeenBuff, 0, frank_y0, 0, frank_y0, HidPage.Get_Width(), frank_y1 - frank_y0, false);
+					Frank_Copy_Rows(HidPage.Get_Offset(), frank_hp, SeenBuff.Get_Offset(), frank_sp, HidPage.Get_Width(), frank_y0, frank_y1);
 					Frank_Blit_Rows(frank_y1 - frank_y0);
 				}
 				extern void Frank_Dirty_Verify(const unsigned char *seen, int seen_pitch, int width);
-				Frank_Dirty_Verify(SeenBuff.Get_Offset(), SeenBuff.Get_XAdd() + SeenBuff.Get_Width() + SeenBuff.Get_Pitch(), HidPage.Get_Width());
+				Frank_Dirty_Verify(SeenBuff.Get_Offset(), frank_sp, HidPage.Get_Width());
 			}
 			Frank_Blit_End();
 #else

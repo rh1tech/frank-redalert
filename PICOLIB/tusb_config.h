@@ -109,13 +109,23 @@
 
 #define CFG_TUH_HUB                 1
 #define CFG_TUH_CDC                 0
+#ifdef FRANK_M2
+// frank-ra: a hub with a keyboard and a mouse (or a combo receiver behind
+// it) needs more devices and HID interfaces (as in frank-quake2)
+#define CFG_TUH_HID                 8
+#else
 #define CFG_TUH_HID                 4 // typical keyboard + mouse device can have 3-4 HID interfaces
+#endif
 #define CFG_TUH_MSC                 0
 #define CFG_TUH_VENDOR              0
 
 // max device support (excluding hub device)
 // 1 hub typically has 4 ports
+#ifdef FRANK_M2
+#define CFG_TUH_DEVICE_MAX          5 // frank-ra
+#else
 #define CFG_TUH_DEVICE_MAX          (CFG_TUH_HUB ? 2 : 1)
+#endif
 
 //------------- HID -------------//
 

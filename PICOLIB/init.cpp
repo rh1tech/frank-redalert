@@ -128,12 +128,6 @@ static void Display_Loading_Message()
 
 #ifdef FRANK_M2
 extern "C" uint32_t platform_init_clocks(void);
-#include "hardware/structs/watchdog.h"
-// frank-ra: boot progress in a watchdog scratch register (read over SWD,
-// kept across a reset)
-#define FRANK_STEP(n) printf("[boot step %d]\n", (n))
-#else
-#define FRANK_STEP(n)
 #endif
 
 void Pico_Init(const char *basedir)
@@ -145,7 +139,6 @@ void Pico_Init(const char *basedir)
     // constructor (FRANK/platform/platform.c); stdio, the USB console and the
     // boot log here
     platform_init_clocks();
-    FRANK_STEP(1);
 #else
     stdio_init_all();
 
@@ -203,27 +196,20 @@ void Pico_Init(const char *basedir)
 #else
     f_mount(&fs, "", 0);
 #endif
-    FRANK_STEP(2);
 
     char buf[10];
     snprintf(buf, sizeof(buf), "/%s/", basedir);
     f_chdir(buf);
-    FRANK_STEP(3);
 
     Pico_Flash_Cache_Init();
-    FRANK_STEP(4);
 
     Pico_Input_Init();
-    FRANK_STEP(5);
 
     init_display();
-    FRANK_STEP(6);
     init_audio();
-    FRANK_STEP(7);
 
     multicore_launch_core1(Core1_Main);
     multicore_fifo_pop_blocking();
-    FRANK_STEP(8);
 
 #ifndef FRANK_M2 // frank-ra: drawn for a 320-wide screen
     Display_Loading_Message();

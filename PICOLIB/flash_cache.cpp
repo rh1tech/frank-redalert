@@ -122,6 +122,15 @@ const void *Pico_Flash_Cache(const char *filename, uint32_t start_offset, uint32
     }
 
     // didn't find it
+#ifdef FRANK_M2
+    // frank-ra: no room left (the expansions' MIX files on top of the
+    // game's): the caller loads it into RAM instead (RA/mixfile.cpp)
+    if(scan_offset + ((size + 16 + FLASH_PAGE_SIZE - 1) & ~(FLASH_PAGE_SIZE - 1)) > FLASH_CACHE_START + FLASH_CACHE_SIZE)
+    {
+        printf("flash cache full: %s not cached\n", filename);
+        return NULL;
+    }
+#endif
     auto file = Open_File(filename, READ);
     if(file == -1)
     {

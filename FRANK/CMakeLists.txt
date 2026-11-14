@@ -12,7 +12,23 @@ set(FLASH_SPEED "126" CACHE STRING "flash clock in MHz")
 set(PSRAM_RXDELAY "6" CACHE STRING "PSRAM read sampling delay (measured on the M2 at 504/168 MHz, frank-diablo)")
 set(FLASH_RXDELAY "5" CACHE STRING "flash read sampling delay (measured on the M2 at 504/126 MHz)")
 option(USB_HID "native USB as the keyboard/mouse host (no console)" OFF)
-set(RA_VERSION "0.01")
+# sound over HDMI (data islands) or from the M2's I2S DAC (GPIO 9-11,
+# PICOLIB/driver/audio_i2s.cpp)
+set(AUDIO "HDMI" CACHE STRING "Audio output: HDMI or I2S")
+set_property(CACHE AUDIO PROPERTY STRINGS HDMI I2S)
+if(NOT AUDIO STREQUAL "I2S" AND NOT AUDIO STREQUAL "HDMI")
+    message(FATAL_ERROR "AUDIO must be HDMI or I2S")
+endif()
+# the firmware version, "A.BB", from version.txt ("A B"; release.sh)
+file(STRINGS ${CMAKE_CURRENT_LIST_DIR}/../version.txt RA_VERSION_LINE LIMIT_COUNT 1)
+string(REGEX MATCH "^([0-9]+) +([0-9]+)" _ "${RA_VERSION_LINE}")
+math(EXPR RA_VERSION_MINOR "${CMAKE_MATCH_2}" OUTPUT_FORMAT DECIMAL)
+if(RA_VERSION_MINOR LESS 10)
+    set(RA_VERSION "${CMAKE_MATCH_1}.0${RA_VERSION_MINOR}")
+else()
+    set(RA_VERSION "${CMAKE_MATCH_1}.${RA_VERSION_MINOR}")
+endif()
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_CURRENT_LIST_DIR}/../version.txt)
 
 add_library(franklib STATIC
     drivers/psram_init.c
@@ -60,6 +76,7 @@ target_compile_definitions(franklib PUBLIC
     DX_VERSION="${RA_VERSION}"
     DX_CONSOLE_USB=${DX_CONSOLE_USB}
     $<$<BOOL:${USB_HID}>:FRANK_USB_HID=1>
+    $<$<STREQUAL:${AUDIO},I2S>:FRANK_AUDIO_I2S=1>
 )
 target_link_libraries(franklib PUBLIC
     pico_stdlib pico_multicore hardware_clocks hardware_vreg hardware_watchdog

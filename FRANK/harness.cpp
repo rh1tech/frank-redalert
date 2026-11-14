@@ -128,17 +128,12 @@ static void on_cmd(const char *line)
     }
 }
 
-extern "C" void platform_watchdog_feed(void);
+void Frank_Input_Alive(void); // FRANK/display_frank.cpp
 
-extern "C" void platform_boot_ok(void);
-
-/* the game's input poll (often, in every wait loop too): the console, and
- * the boot guard's watchdog fed; ten seconds of it make the boot good */
+/* the game's input poll (often, in every wait loop too): the console */
 void Frank_Console_Poll(void)
 {
-    static uint32_t polls;
-    platform_watchdog_feed();
+    Frank_Input_Alive();
     dx_prof_poll();
-    if (++polls == 2000) platform_boot_ok();
     platform_console_poll(nullptr, on_cmd);
 }

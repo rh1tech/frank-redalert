@@ -484,14 +484,4 @@ int platform_console_poll(void (*on_char)(int ch), void (*on_cmd)(const char *li
  * (their failures are seen then) */
 static void __attribute__((constructor(102))) frank_console_early(void) {
     platform_init_clocks();
-    /* frank-redalert bring-up: PSRAM check, 2 MB at the top of the heap
-     * (not used this early) through the cached window */
-    volatile uint32_t *p = (volatile uint32_t *)(0x11800000u - (2u << 20));
-    unsigned errors = 0, n = (2u << 20) / 4;
-    for (unsigned pass = 0; pass < 2; pass++) {
-        for (unsigned i = 0; i < n; i++) p[i] = (i * 2654435761u) ^ (pass ? 0xFFFFFFFFu : 0);
-        for (unsigned i = 0; i < n; i++)
-            if (p[i] != ((i * 2654435761u) ^ (pass ? 0xFFFFFFFFu : 0))) errors++;
-    }
-    printf("PSRAM check: %u errors in 2 x 2 MB\n", errors);
 }

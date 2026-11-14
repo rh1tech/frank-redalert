@@ -1,3 +1,4 @@
+// Modified for frank-redalert (RP2350 port), 2026. Changes are marked "frank-ra:".
 /*
 **	Command & Conquer Red Alert(tm)
 **	Copyright 2025 Electronic Arts Inc.
@@ -384,7 +385,12 @@ bool MixFileClass<T>::Cache(Buffer const * buffer)
 		file.Close();
 
 		Data = (void *)Pico_Flash_Cache(Filename, DataStart - file.BiasStart, DataSize);
+#ifdef FRANK_M2
+		if (Data != NULL) return true;
+		// frank-ra: the flash cache is full: into RAM (PSRAM) as below
+#else
 		return Data != NULL;
+#endif
 	}
 #endif
 

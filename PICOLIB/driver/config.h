@@ -3,7 +3,7 @@
 
 #if EXTRA_BOARD_FRANK_M2
 // frank-ra: the FRANK M2: HDMI 640x480 (FRANK/display_frank.cpp), SD card
-// on GPIO 4-7 (PIO SPI here)
+// on GPIO 4-7 (PIO SPI here), I2S DAC on GPIO 9-11
 #define DISPLAY_WIDTH  640
 #define DISPLAY_HEIGHT 400
 
@@ -11,6 +11,12 @@
 #define SD_MOSI 7
 #define SD_MISO 4
 #define SD_CS   5
+
+// the AUDIO=I2S build: the DAC on GPIO 9 (data), 10 (bit clock), 11 (LR
+// clock); the SD card has PIO 1
+#define AUDIO_I2S_PIO 0
+#define AUDIO_I2S_DATA_PIN 9
+#define AUDIO_I2S_CLOCK_PIN_BASE 10
 
 #elif EXTRA_BOARD_DISPLAY_PACK
 

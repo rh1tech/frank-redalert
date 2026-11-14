@@ -192,16 +192,6 @@ static void check_core(size_t n) {
 
 void *_malloc_r(struct _reent *r, size_t n) {
     check_core(n);
-    if (n > 0x4000000u) { /* frank-redalert: an absurd size: where from (code addresses on the stack) */
-        uint32_t *sp = (uint32_t *)__builtin_frame_address(0);
-        printf("*** malloc(%u): stack code addresses:", (unsigned)n);
-        for (int i = 0, k = 0; i < 256 && k < 16; i++)
-            if (sp[i] >= 0x10000000u && sp[i] < 0x10400000u && (sp[i] & 1)) {
-                printf(" %08lx", (unsigned long)sp[i]);
-                k++;
-            }
-        printf("\n");
-    }
     void *p = any_alloc(n, 8);
     if (!p) {
         r->_errno = ENOMEM;

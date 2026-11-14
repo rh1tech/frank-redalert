@@ -1,6 +1,9 @@
+# Modified for frank-redalert (RP2350 port), 2026: build output, release images, Python caches.
 /build
 /build.*
-# frank-redalert
+# frank-ra: Python caches, macOS folder files, release images; build.sh is ours
 __pycache__/
 *.pyc
 .DS_Store
+/release
+!/build.sh

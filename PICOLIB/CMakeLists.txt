@@ -96,6 +96,9 @@ if(EXTRA_BOARD STREQUAL "frank_m2")
         ${CMAKE_CURRENT_LIST_DIR}/../FRANK/audio_frank.cpp
         ${CMAKE_CURRENT_LIST_DIR}/../FRANK/dirty.cpp
     )
+    if(AUDIO STREQUAL "I2S")
+        target_sources(picolib PRIVATE driver/audio_i2s.cpp) # the M2's DAC
+    endif()
     target_link_libraries(picolib PUBLIC franklib)
 else()
 target_sources(picolib PRIVATE

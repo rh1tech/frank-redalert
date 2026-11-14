@@ -42,12 +42,22 @@ void init_display_core1()
 }
 
 extern "C" void platform_watchdog_feed(void);
+extern "C" void platform_boot_ok(void);
 
-/* the game draws straight into the scanned frame: nothing to hand over;
- * a frame shown is a sign of life for the boot guard's watchdog */
+/* the game's input poll (often, in every wait loop too: PICOLIB/input.cpp):
+ * the boot guard's watchdog fed; ten seconds of it make the boot good */
+void Frank_Input_Alive(void)
+{
+    static uint32_t polls;
+    platform_watchdog_feed();
+    if (++polls == 2000) platform_boot_ok();
+}
+
 /* frame statistics for "fps" (FRANK/harness.cpp) */
 static uint32_t fps_frames, fps_sum_us, fps_worst_us, fps_last_us;
 
+/* the game draws straight into the scanned frame: nothing to hand over;
+ * a frame shown is a sign of life for the boot guard's watchdog */
 void update_display(uint32_t time)
 {
     (void)time;
@@ -77,6 +87,12 @@ void Frank_Blit_Rows(int rows) { blit_rows += rows; }
 static uint32_t flk_prev[DX_H];
 static bool flk_have_prev;
 static uint32_t flk_checks, flk_bad_checks, flk_bad_rows, flk_bucket[DX_H / 32];
+static volatile bool flk_shook;   /* a screen shake since the last check */
+static uint32_t flk_shake_checks; /* checks over a shake (not counted) */
+
+/* RA/conquer.cpp Shake_The_Screen: the game jolts the screen by 2 pixels
+ * with copies of its own (big explosions); the next check covers them */
+void Frank_Shake(void) { flk_shook = true; }
 
 void Frank_Blit_Begin(void) { blit_t0 = time_us_32(); }
 
@@ -89,7 +105,7 @@ void Frank_Blit_End(void)
         return;
     }
     const uint8_t *fb = dx_video_front();
-    uint32_t bad = 0;
+    uint32_t bad = 0, band[DX_H / 32] = {};
     for (int r = 0; r < DX_H; r++) {
         uint32_t f = dx_video_row_hash(fb + r * DX_W);
         uint32_t n = dx_flk_n[r];
@@ -98,18 +114,51 @@ void Frank_Blit_End(void)
             for (uint32_t j = 0; j < n; j++)
                 if (dx_flk_scan[r][j] != f && dx_flk_scan[r][j] != flk_prev[r]) {
                     bad++;
-                    flk_bucket[r / 32]++;
+                    band[r / 32]++;
                     break;
                 }
         dx_flk_n[r] = 0;
         flk_prev[r] = f;
     }
-    if (flk_have_prev) {
+    if (flk_have_prev && flk_shook) {
+        flk_shake_checks++;
+    } else if (flk_have_prev) {
         flk_checks++;
         if (bad) flk_bad_checks++;
         flk_bad_rows += bad;
+        for (int i = 0; i < DX_H / 32; i++) flk_bucket[i] += band[i];
     }
+    flk_shook = false;
     flk_have_prev = true;
+}
+
+/* RA/gscreen.cpp Blit_Display: rows [y0, y1) of the hidden page copied to
+ * the screen without the scan ever showing a row half copied. A row takes
+ * ~10 us to copy, a scan line 31.7 us: started just ahead of the scan, the
+ * copy stays ahead of it; the rows above the scan go last (it has passed
+ * them). Each row still waits while the scan is on it or about to be (an
+ * interrupt can hold the copy back long enough for the scan to catch up). */
+#define BEAM_AHEAD 4 /* rows ahead of the scan where the copy starts */
+static uint32_t beam_waits; /* rows that waited, for "fps" */
+
+static inline void copy_row(const uint8_t *src, uint8_t *dst, int width, int line)
+{
+    uint32_t b;
+    bool waited = false;
+    if (line >= 0 && line < DX_H)
+        while ((b = psxv_beam_line()) == (uint32_t)line || b + 1 == (uint32_t)line) waited = true;
+    beam_waits += waited;
+    memcpy(dst, src, width);
+}
+
+void Frank_Copy_Rows(const uint8_t *src, int src_pitch, uint8_t *dst, int dst_pitch, int width, int y0, int y1)
+{
+    if (y1 <= y0) return;
+    int line0 = (int)((dst - dx_video_front()) / DX_W); /* the screen line of row 0 */
+    int split = (int)psxv_beam_line() - line0 + BEAM_AHEAD; /* the first row ahead of the scan */
+    if (split <= y0 || split >= y1) split = y0;              /* the scan is not in the rows */
+    for (int y = split; y < y1; y++) copy_row(src + y * src_pitch, dst + y * dst_pitch, width, line0 + y);
+    for (int y = y0; y < split; y++) copy_row(src + y * src_pitch, dst + y * dst_pitch, width, line0 + y);
 }
 
 /* frames since the last call, their average and longest time */
@@ -119,16 +168,16 @@ void Frank_Fps_Report(void)
 {
     Frank_Audio_Report();
     if (blits) {
-        printf("BLIT %lu copies to the screen, %lu us each, %lu rows each\n", (unsigned long)blits,
-               (unsigned long)(blit_us / blits), (unsigned long)(blit_rows / blits));
-        blits = blit_us = blit_rows = 0;
+        printf("BLIT %lu copies to the screen, %lu us each, %lu rows each, %lu rows waited for the scan\n", (unsigned long)blits,
+               (unsigned long)(blit_us / blits), (unsigned long)(blit_rows / blits), (unsigned long)beam_waits);
+        blits = blit_us = blit_rows = beam_waits = 0;
     }
     if (dx_flk_on) {
         printf("FLICK %lu of %lu copies had rows shown half updated (%lu rows); by 32-row band:", (unsigned long)flk_bad_checks,
                (unsigned long)flk_checks, (unsigned long)flk_bad_rows);
         for (int i = 0; i < DX_H / 32; i++) printf(" %lu", (unsigned long)flk_bucket[i]);
-        printf("\n");
-        flk_checks = flk_bad_checks = flk_bad_rows = 0;
+        printf("; %lu more over screen shakes (not checked)\n", (unsigned long)flk_shake_checks);
+        flk_checks = flk_bad_checks = flk_bad_rows = flk_shake_checks = 0;
         memset(flk_bucket, 0, sizeof(flk_bucket));
     }
     if (!fps_frames) {

@@ -4,7 +4,7 @@
 # It goes to BOOTSEL; nothing is written to flash. Then ./flash.sh works.
 # SPDX-License-Identifier: GPL-3.0-or-later
 set -e
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 [ -f "$PICO_SDK_PATH/pico_sdk_init.cmake" ] || export PICO_SDK_PATH=$HOME/pico/pico-sdk
 B=build/swd_bootsel
 [ -f $B/swd_bootsel.elf ] || { cmake -S FRANK/tools/swd_bootsel -B $B -G Ninja >/dev/null && ninja -C $B >/dev/null; }

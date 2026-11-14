@@ -14,6 +14,9 @@
  *   reveal                 the whole map seen by the player
  *   units                  how many of each side are alive
  *   noend [off]            the mission does not end on a win or a loss
+ *   shake on|off           the screen jolts on big explosions (the game's
+ *                          own effect; off by default: ScreenShake=yes in
+ *                          [Options] of REDALERT.INI turns it on)
  */
 
 #include "function.h"
@@ -78,6 +81,7 @@ static int Spawn(int n, int type, bool infantry, HousesType house)
 }
 
 bool Frank_No_End; /* read by RA/conquer.cpp Main_Loop */
+bool Frank_Screen_Shake; /* RA/conquer.cpp Shake_The_Screen; RA/options.cpp */
 
 int Frank_Game_Command(const char *line)
 {
@@ -112,6 +116,12 @@ int Frank_Game_Command(const char *line)
     if (!strncmp(line, "noend", 5)) {
         Frank_No_End = strstr(line, "off") == NULL;
         printf("OK noend %d\n", Frank_No_End);
+        return 1;
+    }
+    if (!strncmp(line, "shake", 5)) {
+        if (strstr(line, "on")) Frank_Screen_Shake = true;
+        if (strstr(line, "off")) Frank_Screen_Shake = false;
+        printf("OK shake %d\n", Frank_Screen_Shake);
         return 1;
     }
     if (!strcmp(line, "units")) {

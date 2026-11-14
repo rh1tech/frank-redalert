@@ -5388,6 +5388,15 @@ int Owner_From_Name(char const * text)
  *=============================================================================================*/
 void Shake_The_Screen(int shakes)
 {
+#ifdef FRANK_M2
+	// frank-ra: off unless ScreenShake=yes in REDALERT.INI or "shake on"
+	// (FRANK/ra_cmds.cpp); the shake's own copies jolt the picture, so the
+	// flicker check leaves them out (FRANK/display_frank.cpp)
+	extern bool Frank_Screen_Shake;
+	if (!Frank_Screen_Shake) return;
+	extern void Frank_Shake(void);
+	Frank_Shake();
+#endif
 #ifdef WIN32
 	shakes += shakes;
 

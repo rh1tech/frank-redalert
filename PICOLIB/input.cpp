@@ -208,6 +208,8 @@ void Pico_Input_Init()
 
 #ifdef FRANK_NO_USB_HOST
 extern void Frank_Console_Poll(void); // frank-ra: the harness (FRANK/harness.cpp)
+#elif defined(FRANK_M2)
+extern void Frank_Input_Alive(void); // frank-ra: the boot guard (FRANK/display_frank.cpp)
 #endif
 
 void Pico_Input_Update()
@@ -215,6 +217,9 @@ void Pico_Input_Update()
 #ifdef FRANK_NO_USB_HOST
     Frank_Console_Poll();
 #else
+#ifdef FRANK_M2
+    Frank_Input_Alive();
+#endif
     tuh_task();
 #endif
 

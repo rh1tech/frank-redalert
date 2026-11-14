@@ -270,14 +270,12 @@ if(PICO_SDK_PATH)
 	target_link_libraries(tech picolib)
 
 	if(EXTRA_BOARD STREQUAL "frank_m2")
-	# frank-ra: the FRANK M2 firmware, hi-res (640x400) unless RA_RES=LORES
-	set(RA_RES "HIRES" CACHE STRING "HIRES (640x400) or LORES (320x200)")
+	# frank-ra: the FRANK M2 firmware, hi-res (640x400: FRANK/display_frank.cpp)
 	add_executable(frank-redalert ${RA_SOURCES} picostub.cpp ${CMAKE_CURRENT_LIST_DIR}/../FRANK/ra_cmds.cpp)
 	target_include_directories(frank-redalert PRIVATE ${CMAKE_CURRENT_LIST_DIR})
 	target_compile_definitions(frank-redalert PRIVATE
 		ENGLISH=1
 		PORTABLE=1
-		$<$<STREQUAL:${RA_RES},LORES>:LORES=1>
 	)
 	target_link_libraries(frank-redalert PRIVATE tech jshell port picolib vqa32 franklib)
 	frank_firmware_setup(frank-redalert)
