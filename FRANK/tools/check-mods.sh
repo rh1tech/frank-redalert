@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# frank-redalert — Command & Conquer: Red Alert for RP2350 (FRANK M2)
+# frank-redalert — Command & Conquer: Red Alert for RP2350 (FRANK boards)
 #
 # Copyright (c) 2026 Mikhail Matveev <xtreme@rh1.tech>
 # SPDX-License-Identifier: GPL-3.0-or-later
@@ -30,8 +30,9 @@ fi
 # ours: not in upstream at all
 ours() {
     case "$1" in
-        FRANK/*|docs/*|.githooks/*|.github/workflows/attribution.yml) return 0 ;;
+        FRANK/*|docs/*|.githooks/*|.github/workflows/attribution.yml|.github/workflows/frank.yml) return 0 ;;
         build.sh|release.sh|flash.sh|version.txt|MODIFICATIONS.md) return 0 ;;
+        .gitmodules|frank-sdk) return 0 ;; # frank-sdk, the board code (a submodule)
         README.md) return 0 ;; # upstream's README is docs/README-upstream.md
     esac
     return 1
@@ -66,7 +67,7 @@ fi
     echo "This tree is Daft-Freak's CnC_and_Red_Alert, branch \`tiny-rebase\`, commit"
     echo "\`$COMMIT\` ($REPO): Electronic Arts' Command & Conquer"
     echo "source release, GPL-3.0 with EA's additional terms (\`LICENSE.md\`)."
-    echo "These upstream files were changed for the FRANK M2 port. Each one has a"
+    echo "These upstream files were changed for the FRANK boards port. Each one has a"
     echo "\"Modified for frank-redalert\" banner on its first line, and each change is"
     echo "marked \`frank-ra:\` (inside \`#ifdef FRANK_M2\` or \`FRANK_RA\` where it is code)."
     echo "Everything under \`FRANK/\` and \`docs/\` is new. Upstream's README.md is"

@@ -1,8 +1,9 @@
 # frank-redalert — RAM-only "go to BOOTSEL" image (FRANK/tools/swd_bootsel.sh)
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.13)
-set(PICO_BOARD_HEADER_DIRS ${CMAKE_CURRENT_LIST_DIR}/../../boards)
-set(PICO_BOARD frank_m2_rp2350b)
+# any board: the image only calls the boot ROM (frank-sdk's generic RP2350B)
+set(PICO_BOARD_HEADER_DIRS ${CMAKE_CURRENT_LIST_DIR}/../../../frank-sdk/boards/gen)
+set(PICO_BOARD frank_gb)
 set(PICO_PLATFORM rp2350)
 include(${CMAKE_CURRENT_LIST_DIR}/../../../PICOLIB/pico_sdk_import.cmake)
 project(swd_bootsel C CXX ASM)

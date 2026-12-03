@@ -1,7 +1,8 @@
 // Modified for frank-redalert (RP2350 port), 2026. Changes are marked "frank-ra:".
 #include "config.h"
-#if defined(FRANK_M2) && !defined(FRANK_USB_HID)
-// frank-ra: the native USB is the console (CDC device): no USB host
+#ifdef FRANK_RA_BOARD
+// frank-ra: keyboard and mouse from frank-sdk's input (USB host, PS/2) and
+// the console (FRANK/harness.cpp)
 #define FRANK_NO_USB_HOST 1
 #else
 #include "tusb.h"
@@ -84,6 +85,15 @@ static int16_t mouse_x = 0, mouse_y = 0;
 static uint8_t mouse_buttons = 0;
 extern WWKeyboardClass *TheKeyboard;
 
+#ifdef FRANK_RA_BOARD
+// frank-ra: where the mouse is, for the harness (FRANK/harness.cpp)
+void Frank_Mouse_Pos(int *x, int *y)
+{
+    *x = mouse_x;
+    *y = mouse_y;
+}
+#endif
+
 void Put_Mouse_Message(int key, bool down)
 {
     if(!TheKeyboard)
@@ -105,7 +115,7 @@ void update_mouse_state(int8_t x, int8_t y, bool left, bool right)
 {
     int tmp_x = mouse_x + x;
     int tmp_y = mouse_y + y;
-#ifdef FRANK_M2
+#ifdef FRANK_RA_BOARD
     // frank-ra: the screen's size (640x400 in hi-res)
     mouse_x = tmp_x < 0 ? 0 : (tmp_x > DISPLAY_WIDTH - 1 ? DISPLAY_WIDTH - 1 : tmp_x);
     mouse_y = tmp_y < 0 ? 0 : (tmp_y > DISPLAY_HEIGHT - 1 ? DISPLAY_HEIGHT - 1 : tmp_y);
@@ -163,6 +173,11 @@ void Pico_Input_Init()
     tuh_configure(BOARD_TUH_RHPORT, TUH_CFGID_RPI_PIO_USB_CONFIGURATION, &pioHostConfig);
 #endif
 
+#ifdef FRANK_RA_BOARD
+    extern void Frank_Input_Init(void); // frank-ra: FRANK/harness.cpp
+    Frank_Input_Init();
+#endif
+
 #ifndef FRANK_NO_USB_HOST
     tusb_rhport_init_t hostInit = {
         .role = TUSB_ROLE_HOST,
@@ -207,9 +222,8 @@ void Pico_Input_Init()
 }
 
 #ifdef FRANK_NO_USB_HOST
-extern void Frank_Console_Poll(void); // frank-ra: the harness (FRANK/harness.cpp)
-#elif defined(FRANK_M2)
-extern void Frank_Input_Alive(void); // frank-ra: the boot guard (FRANK/display_frank.cpp)
+// frank-ra: frank-sdk's input and the console (FRANK/harness.cpp)
+extern void Frank_Console_Poll(void);
 #endif
 
 void Pico_Input_Update()
@@ -217,9 +231,6 @@ void Pico_Input_Update()
 #ifdef FRANK_NO_USB_HOST
     Frank_Console_Poll();
 #else
-#ifdef FRANK_M2
-    Frank_Input_Alive();
-#endif
     tuh_task();
 #endif
 

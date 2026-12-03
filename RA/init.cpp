@@ -1,3 +1,4 @@
+// Modified for frank-redalert (RP2350 port), 2026. Changes are marked "frank-ra:".
 /*
 **	Command & Conquer Red Alert(tm)
 **	Copyright 2025 Electronic Arts Inc.
@@ -60,6 +61,9 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include	"function.h"
+#ifdef FRANK_RA
+#include "frank_board.h" // frank-ra: the welcome screen (FRANK/ra_title.cpp)
+#endif
 #include	"loaddlg.h"
 #ifdef WIN32
 #ifdef WINSOCK_IPX
@@ -229,6 +233,15 @@ bool Init_Game(int , char * [])
 	*/
 	Init_CDROM_Access();
 
+#ifdef FRANK_RA
+	/*
+	**	frank-ra: the title art and fonts are open: the welcome screen in the
+	**	game's look for the rest of the loading (FRANK/ra_title.cpp)
+	*/
+	extern void Frank_Title_Hook(void);
+	Frank_Title_Hook();
+#endif
+
 	if (Special.IsFromInstall) {
 		Load_Prolog_Page();
 	}
@@ -322,6 +335,9 @@ bool Init_Game(int , char * [])
 	**	Play the startup animation.
 	*/
 	if (!Special.IsFromInstall && !Special.IsFromWChat) {
+#ifdef FRANK_RA
+		Frank_Welcome_End(); // frank-ra: the game's screens from here (FRANK/frank_board.h)
+#endif
 		VisiblePage.Clear();
 //		Mono_Printf("Playing Intro\n");
 		Play_Intro();

@@ -1,22 +1,12 @@
 // Modified for frank-redalert (RP2350 port), 2026. Changes are marked "frank-ra:".
 #pragma once
 
-#if EXTRA_BOARD_FRANK_M2
-// frank-ra: the FRANK M2: HDMI 640x480 (FRANK/display_frank.cpp), SD card
-// on GPIO 4-7 (PIO SPI here), I2S DAC on GPIO 9-11
+#if FRANK_RA_BOARD
+// frank-ra: the FRANK boards (frank-sdk, FRANK/): HDMI 640x480 with the
+// game's 640x400 in it (FRANK/display_frank.cpp); the microSD, sound and
+// input are frank-sdk's, from the board file
 #define DISPLAY_WIDTH  640
 #define DISPLAY_HEIGHT 400
-
-#define SD_SCK  6
-#define SD_MOSI 7
-#define SD_MISO 4
-#define SD_CS   5
-
-// the AUDIO=I2S build: the DAC on GPIO 9 (data), 10 (bit clock), 11 (LR
-// clock); the SD card has PIO 1
-#define AUDIO_I2S_PIO 0
-#define AUDIO_I2S_DATA_PIN 9
-#define AUDIO_I2S_CLOCK_PIN_BASE 10
 
 #elif EXTRA_BOARD_DISPLAY_PACK
 
@@ -207,6 +197,6 @@
 
 
 // disable SD code if IOs not defined
-#ifndef SD_CS
+#if !defined(SD_CS) && !FRANK_RA_BOARD // frank-ra: frank-sdk's microSD
 #define NO_SD_CARD
 #endif

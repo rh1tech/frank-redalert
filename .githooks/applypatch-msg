@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# frank-redalert — Command & Conquer: Red Alert for RP2350 (FRANK M2)
+# frank-redalert — Command & Conquer: Red Alert for RP2350 (FRANK boards)
 #
 # Copyright (c) 2026 Mikhail Matveev <xtreme@rh1.tech>
 # https://github.com/rh1tech/frank-redalert

@@ -20,6 +20,7 @@
  */
 
 #include "function.h"
+#include "ui/ra_cfg.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -81,7 +82,7 @@ static int Spawn(int n, int type, bool infantry, HousesType house)
 }
 
 bool Frank_No_End; /* read by RA/conquer.cpp Main_Loop */
-bool Frank_Screen_Shake; /* RA/conquer.cpp Shake_The_Screen; RA/options.cpp */
+bool Frank_Screen_Shake; /* RA/conquer.cpp Shake_The_Screen; the settings (FRANK/ui/ra_cfg.cpp) */
 
 int Frank_Game_Command(const char *line)
 {
@@ -121,7 +122,53 @@ int Frank_Game_Command(const char *line)
     if (!strncmp(line, "shake", 5)) {
         if (strstr(line, "on")) Frank_Screen_Shake = true;
         if (strstr(line, "off")) Frank_Screen_Shake = false;
+        ra_cfg.shake = Frank_Screen_Shake; /* as the settings window would */
         printf("OK shake %d\n", Frank_Screen_Shake);
+        return 1;
+    }
+    int cx, cy, tt;
+    if (sscanf(line, "stamp %d", &tt) == 1 && tt >= 0 && tt < TEMPLATE_COUNT) { /* a template's icon set, raw */
+        const uint8_t *p = (const uint8_t *)TemplateTypeClass::As_Reference((TemplateType)tt).Get_Image_Data();
+        if (!p) {
+            printf("ERR template %d has no image\n", tt);
+            return 1;
+        }
+        int16_t h16[6];
+        int32_t h32[7];
+        memcpy(h16, p, sizeof(h16));
+        memcpy(h32, p + 12, sizeof(h32));
+        printf("STAMP %d at %p: w %d h %d count %d alloc %d mapw %d maph %d\n", tt, (const void *)p, h16[0], h16[1], h16[2],
+               h16[3], h16[4], h16[5]);
+        printf("STAMP size %ld icons %ld pal %ld remaps %ld trans %ld colormap %ld map %ld\n", (long)h32[0], (long)h32[1],
+               (long)h32[2], (long)h32[3], (long)h32[4], (long)h32[5], (long)h32[6]);
+        const int n = h16[4] * h16[5], isize = h16[0] * h16[1];
+        const uint8_t *map = p + h32[6], *icons = p + h32[1], *trans = p + h32[4];
+        for (int i = 0; i < n && i < 64; i++) {
+            const int m = map[i];
+            uint32_t sum = 0;
+            int zeros = 0;
+            if (m < h16[2])
+                for (int k = 0; k < isize; k++) {
+                    sum = sum * 31 + icons[m * isize + k];
+                    zeros += icons[m * isize + k] == 0;
+                }
+            printf("STAMP icon %2d -> %3d trans %d sum %08lx zeros %d\n", i, m, m < h16[2] ? trans[m] : -1, (unsigned long)sum,
+                   zeros);
+        }
+        return 1;
+    }
+    if (sscanf(line, "cell %d %d", &cx, &cy) == 2) { /* what the map has at a screen pixel */
+        const CELL c = Map.Click_Cell_Calc(cx, cy);
+        if (c == -1) {
+            printf("ERR no cell at %d %d\n", cx, cy);
+            return 1;
+        }
+        CellClass &cell = Map[c];
+        const void *timg = cell.TType != TEMPLATE_NONE ? TemplateTypeClass::As_Reference(cell.TType).Get_Image_Data() : NULL;
+        const void *simg = cell.Smudge != SMUDGE_NONE ? SmudgeTypeClass::As_Reference(cell.Smudge).Get_Image_Data() : NULL;
+        printf("CELL %d (%d,%d): template %d icon %d img %p, smudge %d/%d img %p, overlay %d/%d, visible %d mapped %d\n",
+               (int)c, Cell_X(c), Cell_Y(c), (int)cell.TType, cell.TIcon, timg, (int)cell.Smudge, cell.SmudgeData, simg,
+               (int)cell.Overlay, cell.OverlayData, (int)cell.IsVisible, (int)cell.IsMapped);
         return 1;
     }
     if (!strcmp(line, "units")) {

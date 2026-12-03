@@ -1,0 +1,19 @@
+# frank-redalert: Soviet mission 1, then what the map has under the cells
+# that went black by the river (frank-ra's black-cell hunt)
+0 fps
++22000 mouse 320 300
++500 click 320 230
++3000 click 500 251
++3000 click 318 227
++8000 key escape
++8000 key escape
++28000 snap cells
++0 cell 264 100
++0 cell 264 148
++0 cell 288 148
++0 cell 336 148
++0 cell 360 148
++0 cell 240 148
++0 cell 312 148
++0 cell 264 196
++2000 quit

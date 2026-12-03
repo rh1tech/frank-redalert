@@ -1,3 +1,4 @@
+// Modified for frank-redalert (RP2350 port), 2026. Changes are marked "frank-ra:".
 /*
 **	Command & Conquer Red Alert(tm)
 **	Copyright 2025 Electronic Arts Inc.
@@ -3496,6 +3497,9 @@ typedef enum {
 	SDLG_OPTIONS,
 	SDLG_SURRENDER,
 	SDLG_SPECIAL
+#ifdef FRANK_RA
+	,SDLG_FRANK		// frank-ra: the board's settings (F12, FRANK/ra_dialogs.cpp)
+#endif
 } SpecialDialogType;
 
 typedef enum {

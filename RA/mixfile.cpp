@@ -385,7 +385,7 @@ bool MixFileClass<T>::Cache(Buffer const * buffer)
 		file.Close();
 
 		Data = (void *)Pico_Flash_Cache(Filename, DataStart - file.BiasStart, DataSize);
-#ifdef FRANK_M2
+#ifdef FRANK_RA_BOARD
 		if (Data != NULL) return true;
 		// frank-ra: the flash cache is full: into RAM (PSRAM) as below
 #else

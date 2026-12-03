@@ -17,12 +17,15 @@ Upstream's README.md is kept as `docs/README-upstream.md` (EA's original:
 `README-EA.md`). Every changed upstream file is listed in `MODIFICATIONS.md`
 (made by `FRANK/tools/check-mods.sh`, which compares the tree with the commit
 above): each one starts with a "Modified for frank-redalert" banner, and each
-change is marked `frank-ra:`, in code inside `#ifdef FRANK_M2` (or
+change is marked `frank-ra:`, in code inside `#ifdef FRANK_RA_BOARD` (or
 `FRANK_RA`), so upstream's own targets build as before.
 
-## FRANK/drivers/
+## frank-sdk (the `frank-sdk` submodule)
 
-From the other FRANK ports (frank-diablo, frank-castle, frank-quake2), each
-file with its origin header: the HSTX HDMI output with audio data islands
-(`hdmi/`, derived from pico_hdmi, `hdmi/LICENSE.pico_hdmi`), the PSRAM setup
-and dlmalloc (public domain).
+The board code: https://github.com/rh1tech/frank-sdk, at the commit the
+submodule records (MIT, its third-party code under its own licences,
+`frank-sdk/LICENSE`): clocks, PSRAM, the heap's dlmalloc, the console,
+reboot and hang recovery, the HSTX HDMI output with audio data islands
+(`psx_video`, derived from pico_hdmi), sound (I2S, codecs), the microSD and
+FatFs, USB host and PS/2 input. It replaced `FRANK/drivers/` (the same
+drivers, copied from frank-diablo).

@@ -129,7 +129,8 @@ static void run(const char *cmd)
     } else if (!strcmp(cmd, "quit")) {
         exit(0);
     } else {
-        printf("ERR %s\n", cmd);
+        extern int Frank_Game_Command(const char *line); /* FRANK/ra_cmds.cpp: the game's own (cell, stamp, ...) */
+        if (!Frank_Game_Command(cmd)) printf("ERR %s\n", cmd);
     }
     fflush(stdout);
 }

@@ -269,16 +269,30 @@ if(PICO_SDK_PATH)
 	target_link_libraries(jshell picolib)
 	target_link_libraries(tech picolib)
 
-	if(EXTRA_BOARD STREQUAL "frank_m2")
-	# frank-ra: the FRANK M2 firmware, hi-res (640x400: FRANK/display_frank.cpp)
-	add_executable(frank-redalert ${RA_SOURCES} picostub.cpp ${CMAKE_CURRENT_LIST_DIR}/../FRANK/ra_cmds.cpp)
+	if(FRANK_BOARD)
+	# frank-ra: the FRANK boards' firmware (frank-sdk), hi-res (640x400:
+	# FRANK/display_frank.cpp): <board>_frank-redalert.uf2
+	add_executable(frank-redalert ${RA_SOURCES} picostub.cpp ${CMAKE_CURRENT_LIST_DIR}/../FRANK/ra_cmds.cpp
+		${CMAKE_CURRENT_LIST_DIR}/../FRANK/ra_title.cpp ${CMAKE_CURRENT_LIST_DIR}/../FRANK/ra_dialogs.cpp)
 	target_include_directories(frank-redalert PRIVATE ${CMAKE_CURRENT_LIST_DIR})
 	target_compile_definitions(frank-redalert PRIVATE
 		ENGLISH=1
 		PORTABLE=1
 	)
-	target_link_libraries(frank-redalert PRIVATE tech jshell port picolib vqa32 franklib)
-	frank_firmware_setup(frank-redalert)
+	# plain signature: frank_firmware() links with it
+	target_link_libraries(frank-redalert tech jshell port picolib vqa32 ra_platform)
+	ra_firmware_setup(frank-redalert)
+	# frank-ra: the game was written for a signed char (Watcom, MSVC; the
+	# desktop build's too), ARM's is unsigned: "char == -1" tests failed
+	# (RA/template.cpp laid a destroyed bridge's empty icons down, and the
+	# map showed black cells). The game's code is built signed; frank-sdk's
+	# and the SDK's, built in the same target, are not (ra_firmware_setup).
+	set_source_files_properties(${RA_SOURCES} picostub.cpp ${CMAKE_CURRENT_LIST_DIR}/../FRANK/ra_cmds.cpp
+		${CMAKE_CURRENT_LIST_DIR}/../FRANK/ra_title.cpp ${CMAKE_CURRENT_LIST_DIR}/../FRANK/ra_dialogs.cpp
+		TARGET_DIRECTORY frank-redalert PROPERTIES COMPILE_OPTIONS -fsigned-char)
+	foreach(_lib tech jshell port picolib vqa32)
+		target_compile_options(${_lib} PRIVATE -fsigned-char)
+	endforeach()
 	else()
 	add_executable(raspberry-alert ${RA_SOURCES} picostub.cpp)
 
@@ -303,7 +317,15 @@ else()
 	target_link_libraries(jshell sdllib)
 	target_link_libraries(tech sdllib)
 
-	add_executable(rasdl WIN32 ${RA_SOURCES} sdlstub.cpp)
+	add_executable(rasdl WIN32 ${RA_SOURCES} sdlstub.cpp
+		# frank-ra: the welcome screen's and the settings' game side, with
+		# the desktop's board (FRANK/host/host_board.cpp), to try them here
+		${CMAKE_CURRENT_LIST_DIR}/../FRANK/ra_title.cpp
+		${CMAKE_CURRENT_LIST_DIR}/../FRANK/ra_dialogs.cpp
+		${CMAKE_CURRENT_LIST_DIR}/../FRANK/ra_cmds.cpp
+		${CMAKE_CURRENT_LIST_DIR}/../FRANK/host/host_board.cpp
+		${CMAKE_CURRENT_LIST_DIR}/../FRANK/ui/ra_cfg.cpp)
+	target_include_directories(rasdl PRIVATE ${CMAKE_CURRENT_LIST_DIR} ${CMAKE_CURRENT_LIST_DIR}/../FRANK ${CMAKE_CURRENT_LIST_DIR}/../FRANK/ui)
 
 	if(WIN32)
 		target_sources(rasdl PRIVATE

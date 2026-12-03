@@ -1,14 +1,19 @@
 # Modified for frank-redalert (RP2350 port), 2026. Changes are marked "frank-ra:".
 cmake_minimum_required(VERSION 3.12)
 
-if(PICO_SDK_PATH)
+# frank-ra: a FRANK board (-DFRANK_BOARD=M2, NA, NB...): frank-sdk's board
+# code (FRANK/board.cmake) brings the Pico SDK in
+if(FRANK_BOARD)
+    include(FRANK/board.cmake)
+elseif(PICO_SDK_PATH)
     include(PICOLIB/pico_sdk_import.cmake)
 endif()
 
-project(CnCRedAlert)
-
 if(PICO_SDK_PATH)
+    project(CnCRedAlert C CXX ASM)
     pico_sdk_init()
+else()
+    project(CnCRedAlert)
 endif()
 
 set(CMAKE_CXX_STANDARD 11)
@@ -33,11 +38,12 @@ add_compile_definitions(FRANK_RA) # frank-ra: our changes (#ifdef FRANK_RA)
 
 add_subdirectory(port)
 
-if(PICO_SDK_PATH)
-    # frank-ra: the FRANK M2 board layer (EXTRA_BOARD=frank_m2)
-    if(EXTRA_BOARD STREQUAL "frank_m2")
-        add_subdirectory(FRANK)
-    endif()
+if(FRANK_BOARD)
+    # frank-ra: frank-sdk and the board layer on it (FRANK/)
+    add_subdirectory(${FRANK_SDK_PATH} frank-sdk)
+    add_subdirectory(FRANK)
+    add_subdirectory(PICOLIB)
+elseif(PICO_SDK_PATH)
     add_subdirectory(PICOLIB)
 else()
     add_subdirectory(SDLLIB)
@@ -47,4 +53,6 @@ add_subdirectory(WINVQ)
 
 add_subdirectory(RA)
 
-add_subdirectory(TD)
+if(NOT FRANK_BOARD) # frank-ra: Red Alert only on the FRANK boards
+    add_subdirectory(TD)
+endif()

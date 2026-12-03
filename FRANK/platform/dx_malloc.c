@@ -11,7 +11,9 @@
  * malloc); the SRAM heap serves what was allocated before, and explicit
  * dx_sram_malloc() requests. free/realloc dispatch on the address.
  *
- * dlmalloc is built without locks: only core 0 allocates.
+ * dlmalloc is built without locks: only core 0 allocates. It is frank-sdk's
+ * (platform/dlmalloc_frank.c); this heap replaces frank-sdk's own
+ * (FRANK_OWN_HEAP), which calls it through the frank_* functions at the end.
  */
 
 #include <errno.h>
@@ -63,7 +65,7 @@ static void sram_init(void) {
     if (sram_size >= 1024) sram_msp = create_mspace_with_base((void *)b, sram_size, 0);
 }
 
-/* After psram_init(): until then everything comes from SRAM (stdio, the
+/* After the PSRAM is up (frank-sdk's constructor): until then everything comes from SRAM (stdio, the
  * SDK's early allocations). */
 void dx_heap_init(void) {
     if (!sram_msp) sram_init();
@@ -237,3 +239,17 @@ size_t _malloc_usable_size_r(struct _reent *r, void *p) {
     (void)r;
     return mspace_usable_size(p);
 }
+
+/* ---- frank-sdk's calls into the heap (FRANK_OWN_HEAP) ---- */
+
+/* its constructor, once the PSRAM is up */
+void frank_heap_init(size_t psram_bytes) {
+    (void)psram_bytes;
+    if (!psram_msp) dx_heap_init();
+}
+
+void frank_heap_report(void) { dx_heap_report(); }
+
+void *frank_sram_malloc(size_t n) { return sram_alloc(n, 8); }
+
+void *frank_psram_malloc(size_t n) { return psram_alloc(n, 8); }

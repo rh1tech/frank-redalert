@@ -29,13 +29,41 @@ add_library(picolib STATIC
     ../SDLLIB/shape.cpp
     ../SDLLIB/wsa.cpp
 
+    driver/wifi_nina.cpp
+)
+
+# frank-ra: the FRANK boards (FRANK_BOARD): frank-sdk's drivers (FRANK/):
+# the screen, sound, input, the microSD and FatFs
+if(FRANK_BOARD)
+    target_sources(picolib PRIVATE
+        ${CMAKE_CURRENT_LIST_DIR}/../FRANK/display_frank.cpp
+        ${CMAKE_CURRENT_LIST_DIR}/../FRANK/audio_frank.cpp
+        ${CMAKE_CURRENT_LIST_DIR}/../FRANK/dirty.cpp
+        ${CMAKE_CURRENT_LIST_DIR}/../FRANK/harness.cpp
+        ${CMAKE_CURRENT_LIST_DIR}/../FRANK/flash_cache_frank.cpp
+        # the welcome screen and the F12 settings
+        ${CMAKE_CURRENT_LIST_DIR}/../FRANK/ui/font6x8.c
+        ${CMAKE_CURRENT_LIST_DIR}/../FRANK/ui/ra_ui.cpp
+        ${CMAKE_CURRENT_LIST_DIR}/../FRANK/ui/ra_cfg.cpp
+        ${CMAKE_CURRENT_LIST_DIR}/../FRANK/ui/ra_welcome.cpp
+        ${CMAKE_CURRENT_LIST_DIR}/../FRANK/ui/ra_board.cpp
+    )
+    target_include_directories(picolib PUBLIC ../SDLLIB/include ${CMAKE_CURRENT_LIST_DIR})
+    target_include_directories(picolib PRIVATE ${CMAKE_CURRENT_LIST_DIR}/driver
+        ${PICO_TINYUSB_PATH}/src) # the HID key names (keyboard.cpp), USB host or not
+    target_link_libraries(picolib PUBLIC ra_platform
+        hardware_dma hardware_flash hardware_i2c hardware_pio hardware_pwm hardware_spi
+        pico_multicore pico_stdlib)
+    return()
+endif()
+
+target_sources(picolib PRIVATE
     # driver code borrows a lot from the 32blit-sdk
     driver/dvi.c
     driver/filesystem.cpp
     driver/psram.c
     driver/storage.cpp
     driver/usb_hid.cpp
-    driver/wifi_nina.cpp
 
     driver/fatfs/ff.c
     driver/fatfs/ffunicode.c
@@ -89,23 +117,10 @@ if(PICO_BOARD STREQUAL adafruit_fruit_jam)
     set(DISPLAY_DRIVER "hstx")
 endif()
 
-# frank-ra: the FRANK M2 (HDMI with sound, FRANK/)
-if(EXTRA_BOARD STREQUAL "frank_m2")
-    target_sources(picolib PRIVATE
-        ${CMAKE_CURRENT_LIST_DIR}/../FRANK/display_frank.cpp
-        ${CMAKE_CURRENT_LIST_DIR}/../FRANK/audio_frank.cpp
-        ${CMAKE_CURRENT_LIST_DIR}/../FRANK/dirty.cpp
-    )
-    if(AUDIO STREQUAL "I2S")
-        target_sources(picolib PRIVATE driver/audio_i2s.cpp) # the M2's DAC
-    endif()
-    target_link_libraries(picolib PUBLIC franklib)
-else()
 target_sources(picolib PRIVATE
     driver/display_${DISPLAY_DRIVER}.cpp
     driver/audio_${AUDIO_DRIVER}.cpp
 )
-endif()
 
 # PIO programs
 pico_generate_pio_header(picolib ${CMAKE_CURRENT_LIST_DIR}/driver/dbi-spi.pio)
@@ -122,15 +137,7 @@ target_link_libraries(picolib PUBLIC
     hardware_dma hardware_flash hardware_i2c hardware_pio hardware_pwm hardware_spi
     pico_multicore pico_stdlib
 )
-# frank-ra: the FRANK M2's console build has the native USB as a CDC device
-if(EXTRA_BOARD STREQUAL "frank_m2" AND NOT USB_HID)
-    get_target_property(PICOLIB_SRCS picolib SOURCES)
-    list(REMOVE_ITEM PICOLIB_SRCS driver/usb_hid.cpp)
-    set_target_properties(picolib PROPERTIES SOURCES "${PICOLIB_SRCS}")
-    target_sources(picolib PRIVATE ${CMAKE_CURRENT_LIST_DIR}/../FRANK/harness.cpp)
-else()
-    target_link_libraries(picolib PUBLIC tinyusb_host)
-endif()
+target_link_libraries(picolib PUBLIC tinyusb_host)
 
 # additionally link to pio usb if needed by board
 if(PICO_BOARD STREQUAL "adafruit_fruit_jam")
@@ -139,14 +146,9 @@ if(PICO_BOARD STREQUAL "adafruit_fruit_jam")
     target_compile_definitions(picolib PUBLIC PIO_USB_HOST)
 endif()
 
-if(EXTRA_BOARD STREQUAL "frank_m2")
-    # frank-ra: core 1 runs the HDMI line interrupt (psx_video): more stack
-    target_compile_definitions(picolib PUBLIC PICO_CORE1_STACK_SIZE=0x900)
-else()
 target_compile_definitions(picolib PUBLIC
     PICO_CORE1_STACK_SIZE=0x200
 )
-endif()
 
 if(EXTRA_BOARD STREQUAL "display_pack")
     target_compile_definitions(picolib PUBLIC

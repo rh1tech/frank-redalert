@@ -1,3 +1,4 @@
+// Modified for frank-redalert (RP2350 port), 2026. Changes are marked "frank-ra:".
 #include <stdio.h>
 #include <string.h>
 
@@ -7,7 +8,12 @@
 
 #include "config.h"
 
+#ifdef FRANK_RA_BOARD
+#include "ff.h" // frank-ra: frank-sdk's FatFs (its directory object is FFDIR)
+typedef FFDIR DIR;
+#else
 #include "fatfs/ff.h"
+#endif
 
 const uint8_t *IO_Get_Appended_File(const char *name, uint32_t &size)
 {

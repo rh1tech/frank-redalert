@@ -1,0 +1,21 @@
+# frank-redalert: from the menu into Soviet mission 1, HDMI snaps through
+# its first seconds (the map's tiles). Start right after a boot.
+0 fps
++20000 mouse 320 300
++2000 snap menu
++0 click 320 230
++3000 click 500 251
++3000 click 318 227
++8000 key escape
++8000 key escape
++8000 snap m00
++2000 snap m02
++2000 snap m04
++2000 snap m06
++2000 snap m08
++2000 snap m10
++3000 snap m13
++3000 snap m16
++4000 snap m20
++0 cache
++0 quit

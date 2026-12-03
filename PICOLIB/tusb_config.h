@@ -1,8 +1,15 @@
 // Modified for frank-redalert (RP2350 port), 2026. Changes are marked "frank-ra:".
-#if defined(FRANK_M2) && !defined(FRANK_USB_HID)
-// frank-ra: the FRANK M2 console build: the native USB is the SDK's CDC
-// device (pico_stdio_usb), whose tusb_config.h comes next on the path
+#if defined(FRANK_RA_BOARD) && __has_include_next("tusb_config.h")
+// frank-ra: the FRANK boards: TinyUSB is frank-sdk's (its USB host, its
+// dual-role console) or the SDK's stdio_usb: their tusb_config.h, the next
+// on the path
 #include_next "tusb_config.h"
+#elif defined(FRANK_RA_BOARD)
+// frank-ra: no TinyUSB in the build: only the HID key names are used
+// (PICOLIB/keyboard.cpp)
+#ifndef CFG_TUSB_MCU
+#define CFG_TUSB_MCU OPT_MCU_RP2040
+#endif
 #else
 /*
  * The MIT License (MIT)
@@ -109,23 +116,13 @@
 
 #define CFG_TUH_HUB                 1
 #define CFG_TUH_CDC                 0
-#ifdef FRANK_M2
-// frank-ra: a hub with a keyboard and a mouse (or a combo receiver behind
-// it) needs more devices and HID interfaces (as in frank-quake2)
-#define CFG_TUH_HID                 8
-#else
 #define CFG_TUH_HID                 4 // typical keyboard + mouse device can have 3-4 HID interfaces
-#endif
 #define CFG_TUH_MSC                 0
 #define CFG_TUH_VENDOR              0
 
 // max device support (excluding hub device)
 // 1 hub typically has 4 ports
-#ifdef FRANK_M2
-#define CFG_TUH_DEVICE_MAX          5 // frank-ra
-#else
 #define CFG_TUH_DEVICE_MAX          (CFG_TUH_HUB ? 2 : 1)
-#endif
 
 //------------- HID -------------//
 

@@ -1,26 +1,46 @@
 # frank-redalert
 
 An unofficial port of the GPL source release of *Command & Conquer: Red
-Alert* to the RP2350, on the FRANK / Murmulator **M2** board: the full
-640×400 hi-res game on HDMI (HSTX), with sound over HDMI or I2S, a USB
+Alert* to the RP2350, on the FRANK boards: the full 640×400 hi-res game on
+HDMI (HSTX), with sound over HDMI or the board's DAC, a USB (or PS/2)
 keyboard and mouse, and the game data on an SD card. It is built on
 Daft-Freak's portable fork (`tiny-rebase`, which already runs the game on
-RP2350 boards at 320×200), with a new board layer in `FRANK/`.
+RP2350 boards at 320×200), with a board layer in `FRANK/` on
+[frank-sdk](https://github.com/rh1tech/frank-sdk) (the `frank-sdk`
+submodule: clocks, PSRAM, recovery, the console, HDMI, sound, the microSD,
+input).
 
 This is a modified version and is not affiliated with or endorsed by
 Electronic Arts. "Command & Conquer" and "Red Alert" are trademarks of
 Electronic Arts Inc.; no trademark rights are granted (see `LICENSE.md`).
 
+| Board | `BOARD` | CPU | Sound (HDMI, or) | Keyboard and mouse |
+|---|---|---|---|---|
+| FRANK M2 (Murmulator 2.0 pinout) | `M2` | 504 MHz | TDA1387 I2S DAC | USB (native port), PS/2 |
+| FRANK Next rev A (master) | `NA` | 504 MHz | TLV320DAC3100 codec | USB hub (native port) |
+| FRANK Next rev B (master) | `NB` | 504 MHz | TLV320DAC3100 codec | USB hub (native port) |
+| FRANK Z0 | `FZ` | 378 MHz | TLV320DAC3100 codec | USB (PIO-USB) |
+| FRANK Nano | `FN` | 504 MHz | none (HDMI only) | USB (PIO-USB) |
+| UKTailwind Pico Computer 3 | `TW` | 504 MHz | PCM5102A I2S DAC | USB hub (native port), PS/2 |
+| Olimex RP2350pc | `OL` | 504 MHz | ES8311 codec | USB hub (native port) |
+| Adafruit Fruit Jam | `AF` | 252 MHz | TLV320DAC3100 codec | USB (PIO-USB) |
+
+Pins, clocks and PSRAM/flash timings are frank-sdk's board files
+(`frank-sdk/boards/*.yaml`). Every board needs HDMI on the HSTX pins
+(GPIO 12–19), 8 MB of PSRAM and 16 MB of flash. Only the M2 has been run
+with this game so far; the others are built and linted, not yet tested.
+
 | | |
 |---|---|
-| CPU | RP2350B at 504 MHz (1.65 V), both cores |
-| Memory | 520 KB SRAM, 8 MB PSRAM at 168 MHz, 16 MB flash at 126 MHz |
+| CPU | RP2350 at the board's clock (504 MHz on most), both cores |
+| Memory | 520 KB SRAM, 8 MB PSRAM, 16 MB flash (M2: PSRAM 168 MHz, flash 126 MHz) |
 | Video | 640×480@60 HDMI, 8-bit paletted; the game's 640×400 in the middle |
-| Sound | 22050 Hz, over HDMI (44.1 kHz data islands) or the I2S DAC |
-| Input | USB keyboard and mouse, also behind a hub (USB_HID builds) |
+| Sound | 22050 Hz, over HDMI (44.1 kHz data islands) or the board's DAC/codec |
+| Input | USB keyboard and mouse, also behind a hub; PS/2 where the board has it |
 | Data | `REDALERT.MIX` and `MAIN.MIX` in `/CnCRA/` on a FAT32/exFAT SD card |
 
-Measured on the board (Allies mission 1; `FRANK/tools/scripts/`):
+Measured on the M2 (Allies mission 1; `FRANK/tools/scripts/`; before the
+move to frank-sdk):
 
 | scene | fps | idle per frame |
 |---|---|---|
@@ -36,9 +56,9 @@ frame is what is left over. Sound plays with no gaps.
 1. Copy `REDALERT.MIX` and `MAIN.MIX` (from the `INSTALL/` folder and the
    root of a Red Alert CD; tested with EA's freeware Allies CD image) to
    `/CnCRA/` on the SD card.
-2. Flash `m2_frank-redalert_hdmi_A_BB.uf2` (sound over HDMI) or
-   `m2_frank-redalert_i2s_A_BB.uf2` (sound from the I2S DAC): hold BOOTSEL,
-   plug in, copy the UF2 to the drive.
+2. Flash your board's `<board>_frank-redalert_A_BB.uf2`: hold BOOTSEL, plug
+   in, copy the UF2 to the drive. The sound plays on HDMI; F12 in a mission
+   switches it to the board's DAC or codec.
 3. The first boot copies the game's main archives (13.4 MB: the art,
    sounds and texts) from the SD card to flash (the **flash cache**, 14 MB),
    so it takes longer; later boots reach the menu in about 15 s. Maps,
@@ -47,27 +67,59 @@ frame is what is left over. Sound plays with no gaps.
 The intro and briefing movies play. The Counterstrike and Aftermath menu
 entries need the expansion data, which the freeware CDs do not have.
 
-The game's screen shake (a 2-pixel jolt on big explosions) is off. To turn
-it on, add `ScreenShake=yes` to the `[Options]` section of
-`/CnCRA/REDALERT.INI` (the game writes that file the first time it saves
-its options).
+The welcome screen is the game's own title page: the boot's progress, the
+flash cache's first fill and any problem (no card, no game data) appear in
+its empty panel, in the game's fonts. The title art and fonts are kept in
+flash once the game has run (a 256 KB splash cache below the MIX cache),
+so later boots show them even with no card in the slot; a board that has
+never run the game shows a plain text screen until the game's archives are
+open. Without a card or the game's data it says what is missing and looks
+again every few seconds, so the card can be put in with the board running.
+
+**F12** in a mission opens **Board Settings**, a dialog in the game's own
+style (the game pauses under it, as under its Options):
+
+| Setting | | Default |
+|---|---|---|
+| Sound Output | HDMI, or the board's DAC or codec (none on the FRANK Nano) | HDMI |
+| Volume | Off–16 | 16 |
+| Mouse Speed | 0.2x–4.0x | 1.0x |
+| Invert Mouse Y | up and down swapped (the pointer follows the hand) | on |
+| Swap Mouse Buttons | a left-handed mouse | off |
+| Screen Shake | the 2-pixel jolt on big explosions | off |
+
+Its buttons: Save (to `/CnCRA/frank-redalert.ini`), Restart, OK. The mouse
+works it, or the keys: Up/Down, Left/Right, Enter, Esc. The game's own
+options stay in its menus and REDALERT.INI.
 
 ## Building
 
 Needs the Pico SDK 2.2.0 (`~/pico/pico-sdk` or `PICO_SDK_PATH`), the Arm GNU
-toolchain 14, CMake, Ninja and Python 3 (SDL2 for the desktop build).
+toolchain 14, CMake 3.19+, Ninja and Python 3 (SDL2 for the desktop build),
+and the submodule: `git clone --recursive`, or `git submodule update --init`
+(build.sh does it if it is missing).
 
 ```
-./build.sh            # dev build: USB CDC console on the native USB, HDMI audio
-./build.sh hid        # native USB is the keyboard/mouse host (no console)
-./build.sh i2s        # sound from the I2S DAC (also: ./build.sh hid i2s)
-./build.sh host       # upstream's SDL2 desktop build (rasdl) with our harness
-./release.sh [A.BB]   # the two release UF2s in release/
-./flash.sh [TARGET] [DIR]   # flash a dev build: "~BOOT~" on its console, then picotool
+./build.sh [BOARD]          # dev build (default M2): the board's console
+./build.sh BOARD hid        # USB is the keyboard/mouse host (the release builds)
+./build.sh host             # upstream's SDL2 desktop build (rasdl) with our harness
+./release.sh [A.BB]         # every board's release UF2 in release/
+./flash.sh [BOARD] [DIR]    # flash a dev build: "~BOOT~" on its console, then picotool
 ```
 
-Build directories are `build/m2[-hid][-i2s]`. Options: `CPU=`, `PSRAM=`,
-`FLASH=` (MHz), `CLEAN=1`. Clone setup, once: `FRANK/tools/install-hooks.sh`.
+`BOARD` is one of `M2 NA NB FZ FN TW OL AF`. The consoles and USB:
+
+| Build | M2 | NA, NB, OL | TW | FZ, FN, AF |
+|---|---|---|---|---|
+| dev (default) | USB CDC console; PS/2 keyboard and mouse | USB CDC console; no keyboard (the console's `key`/`mouse`) | UART console; USB host | USB CDC console; USB host on PIO-USB |
+| `hid` | no console; USB host + PS/2 | UART console; USB host | UART console; USB host + PS/2 | as dev |
+
+Build directories are `build/<board>[-hid]`, the image
+`RA/<board>_frank-redalert.uf2` in it. Options: `CLEAN=1`, any
+`-DOPTION=...` (frank-sdk's: `-DFRANK_CPU_MHZ=`, `-DFRANK_PSRAM_MHZ=`,
+`-DFRANK_FLASH_MHZ=`, ...; the defaults are the board file's tuned ones),
+`FRANK_SDK=DIR` for another frank-sdk checkout. Clone setup, once:
+`FRANK/tools/install-hooks.sh`.
 
 ## How it works
 
@@ -84,28 +136,41 @@ reach the row it is copying, so no row is ever shown half copied (measured:
 **Memory.** The sprite, map tile and decompression code and the HDMI
 scanout run from SRAM; the game's globals and heap live in PSRAM (dlmalloc).
 The main MIX archives are read from the SD card once and then from the flash
-cache through the XIP window (upstream's `PICOLIB/flash_cache.cpp`); an
-archive that no longer fits there is loaded into PSRAM instead.
+cache through the XIP window (`FRANK/flash_cache_frank.cpp`, after
+upstream's `PICOLIB/flash_cache.cpp`); an archive that no longer fits
+there is loaded into PSRAM instead. The cache survives a copy cut short:
+each entry has sectors of its own, erased before it is written, every page
+is read back, and an entry counts only once it is marked complete, after
+all its data (`cache` on the console checks each entry's CRC).
 
 **Sound.** The game's mixer fills an SRAM ring from a timer on core 0; the
 HDMI data-island interrupt on core 1 plays it and never waits on PSRAM. The
-I2S build uses upstream's PIO I2S driver on GPIO 9–11.
+board's DAC or codec plays through frank-sdk's `frank_audio` (its DMA
+interrupt on core 0); the settings switch between the two while the game
+runs.
 
-**Boot guard.** A watchdog restarts a hung boot; after three failed boots in
-a row the board goes to BOOTSEL by itself. A crash is kept across the reset
+**The board.** frank-sdk brings up the voltage, clocks, flash timing and
+PSRAM before any C++ constructor (the game's globals are in PSRAM), and
+provides the console protocol (`~BOOT~`, `~RST~`, `~C ...~`), the HDMI
+output (`psx_video`), the microSD (SPI or SDIO) with FatFs, USB/PS/2 input,
+and the recovery: a watchdog restarts a hung boot, three failed boots in a
+row enter BOOTSEL, a hang in the game's frame loop prints where it stopped
+(safe mode) and then enters BOOTSEL, and a crash is kept across the reset
 and printed at the next boot.
 
 ## Development and testing
 
-The dev build has a USB CDC console on the native USB. `FRANK/tools/` drives
-the board through it:
+The dev build has the board's console (the USB CDC console on the native
+USB; the UART on TW). `FRANK/tools/` drives the board through it:
 
 - `play.py SCRIPT [LOG]` plays a harness script (`FRANK/tools/scripts/`):
-  `key`, `mouse`, `click`, `fps`, `flick on`, `prof N`, `dirty`, and game
+  `key`, `mouse`, `click`, `fps`, `flick on`, `prof N`, `dirty`,
+  `settings` (F12: the Board Settings dialog), and game
   commands (`spawn N TYPE [enemy]`, `hunt`, `reveal`, `units`, `noend`,
   `shake on|off`),
   `record NAME SECONDS` / `snap NAME` (HDMI capture with sound).
-- `console.py` (raw console, `shot`, `get`/`put` files), `prof.py` (maps PC
+- `console.py` (raw console, `shot`, `get`/`put` files: on a USB console
+  with no USB host beside it), `prof.py` (maps PC
   samples to functions), `flicker.py`, `report.py`, `swd_bootsel.sh` (a hung
   board to BOOTSEL over SWD, nothing written to flash).
 
@@ -123,7 +188,8 @@ linked there).
   `frank-ra:`; `MODIFICATIONS.md` lists them (`FRANK/tools/check-mods.sh`
   checks the tree against the upstream commit). `docs/UPSTREAM.md` records
   the exact sources.
-- Our own code (`FRANK/`, the scripts): **GPL-3.0-or-later**. The drivers
-  from the other FRANK ports keep their notices
-  (`FRANK/drivers/hdmi/LICENSE.pico_hdmi`; dlmalloc is public domain).
+- Our own code (`FRANK/`, the scripts): **GPL-3.0-or-later**.
+- frank-sdk (the `frank-sdk` submodule: the board code and drivers):
+  **MIT**, its third-party code under its own licences
+  (`frank-sdk/LICENSE`).
 - Red Alert's game data is EA's and is not included.

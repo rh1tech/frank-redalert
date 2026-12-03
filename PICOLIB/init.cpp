@@ -11,20 +11,31 @@
 #include "config.h"
 #include "driver/audio.h"
 #include "display.h"
-#include "psram.h"
-#include "storage.h"
 #include "mem.h"
 #include "wifi_nina.h"
+#ifdef FRANK_RA_BOARD
+#include "ff.h" // frank-ra: frank-sdk's microSD and FatFs
+#include "hardware/clocks.h"
+#include "frank/platform.h"
+#include "frank/storage.h"
+#include "ui/ra_cfg.h"
+#include "ui/ra_welcome.h"
+#else
+#include "psram.h"
+#include "storage.h"
 #include "fatfs/ff.h"
+#endif
 
 #include "picolib.h"
 
+#ifndef FRANK_RA_BOARD
 static FATFS fs;
+#endif
 
 extern const uint8_t asset_tall_font[];
 
-#if defined(FRANK_M2)
-#define PSRAM_CS_PIN 47 // frank-ra: set up by FRANK/platform at boot
+#if defined(FRANK_RA_BOARD)
+// frank-ra: the PSRAM is set up by frank-sdk at boot
 #elif defined(ADAFRUIT_FRUIT_JAM)
 #define PSRAM_CS_PIN 47
 #elif defined(PIMORONI_PICO_PLUS2_RP2350)
@@ -126,7 +137,7 @@ static void Display_Loading_Message()
     update_display(to_ms_since_boot(get_absolute_time()));
 }
 
-#ifdef FRANK_M2
+#ifdef FRANK_RA_BOARD
 extern "C" uint32_t platform_init_clocks(void);
 #endif
 
@@ -134,11 +145,19 @@ void Pico_Init(const char *basedir)
 {
     pre_init_display();
 
-#ifdef FRANK_M2
-    // frank-ra: clocks, PSRAM and the heap are up since the early
-    // constructor (FRANK/platform/platform.c); stdio, the USB console and the
-    // boot log here
+#ifdef FRANK_RA_BOARD
+    // frank-ra: clocks, PSRAM and the heap are up since frank-sdk's early
+    // constructor; stdio, the console and the boot log here
+    // (FRANK/platform/platform.c)
     platform_init_clocks();
+    // the scan-out first: psx_video claims DMA channels 0 and 1, which
+    // PIO-USB and the others would take otherwise (frank-sdk); then the
+    // welcome screen on it for the rest of the boot (FRANK/ui/ra_welcome.cpp)
+    init_display();
+    frank_launch_core1(Core1_Main); // core 1 on frank-sdk's stack (main RAM)
+    multicore_fifo_pop_blocking();
+    welcome_init();
+    welcome_log(WELCOME_TEXT, "%s, %u MHz", RA_BOARD_LABEL, (unsigned)(clock_get_hz(clk_sys) / 1000000));
 #else
     stdio_init_all();
 
@@ -169,7 +188,13 @@ void Pico_Init(const char *basedir)
     gpio_set_function(BW_SW_POWER_EN, GPIO_FUNC_SIO);
 #endif
 
-#ifdef NO_SD_CARD
+#ifdef FRANK_RA_BOARD
+    // frank-ra: frank-sdk's microSD (SPI or SDIO, as the board has it),
+    // the welcome screen's errors until the game's data is there; the
+    // board's settings (F12) from it
+    welcome_wait_for_data();
+    ra_cfg_load();
+#elif defined(NO_SD_CARD)
     // init RAM filesystem if no SD card
     const int fsSize = 1024 * 1024;
     auto fsBuf = (uint8_t *)PSRAM_Alloc(fsSize);
@@ -205,14 +230,19 @@ void Pico_Init(const char *basedir)
 
     Pico_Input_Init();
 
+#ifndef FRANK_RA_BOARD // frank-ra: done first
     init_display();
+#endif
     init_audio();
 
+#ifdef FRANK_RA_BOARD
+    // frank-ra: core 1 runs since the welcome screen
+    welcome_log(WELCOME_GOLD, "Starting Red Alert...");
+#else
     multicore_launch_core1(Core1_Main);
     multicore_fifo_pop_blocking();
 
-#ifndef FRANK_M2 // frank-ra: drawn for a 320-wide screen
-    Display_Loading_Message();
+    Display_Loading_Message(); // frank-ra: not on the FRANK boards (drawn for a 320-wide screen)
 #endif
 }
 

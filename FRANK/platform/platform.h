@@ -5,7 +5,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-/* Board bring-up shared by the diag and game firmware. */
+/* Board bring-up, on frank-sdk (platform.c). */
 
 #ifndef PLATFORM_H
 #define PLATFORM_H
@@ -13,30 +13,21 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-/* 1: native USB is the CDC console (USB_HID=OFF builds); 0: it is the
- * keyboard/mouse host and there is no console */
-#ifndef DX_CONSOLE_USB
-#define DX_CONSOLE_USB 0
-#endif
-
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-/* stdio, then voltage + flash timings + sys clock. Returns the clock in Hz. */
+/* stdio, the console and the boot log (frank_init: the clocks and the PSRAM
+ * are up since frank-sdk's constructor). Returns the clock in Hz. */
 uint32_t platform_init_clocks(void);
 
-/* PSRAM controller, .psram_data/.psram_bss, dlmalloc heap. Must follow the
- * final clock change. Returns the detected CS pin. */
+/* The PSRAM's chip select (frank-sdk brought it up). */
 unsigned platform_init_psram(void);
-
-/* TinyUSB host + 1 kHz tuh_task() pump. */
-void platform_init_usb(void);
 
 /* Mount the SD card. Returns the FatFs result (0 = FR_OK). */
 int platform_mount_sd(void);
 
-/* Print and clear crash info saved by the previous boot's fault handler. */
+/* frank-sdk prints the previous boot's crash: nothing left to do. */
 void platform_report_previous_crash(void);
 
 /* DWT cycle counter, for profiling. */
@@ -46,18 +37,15 @@ static inline uint32_t platform_cyccnt(void) {
 }
 
 void __attribute__((noreturn)) platform_reboot(bool bootsel);
-/* the boot got far enough (see the boot guard in platform.c) */
+/* the boot got far enough (frank-sdk's boot guard) */
 void platform_boot_ok(void);
 void platform_watchdog_feed(void);
-void platform_uart_cmd(int ch);
-void platform_usb_poll(void);
 
-/* Every byte the USB CDC console has, through platform_uart_cmd;
+/* Every byte the console has, through frank-sdk's console protocol;
  * returns the last byte read or -1. Call often: a "~BOOT~" sent by a script
  * that then closes the port must not be lost. */
 int platform_console_poll(void (*on_char)(int ch), void (*on_cmd)(const char *line));
-/* the pending "~C LINE~" command, if any (1: copied to out) */
-int Platform_DebugCmdLine(char *out, int n);
+/* a "~C LINE~" command came: letters stop being keys */
 extern volatile bool platform_uart_scripted;
 
 #ifdef __cplusplus

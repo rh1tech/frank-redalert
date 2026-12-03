@@ -1,4 +1,7 @@
 // Modified for frank-redalert (RP2350 port), 2026. Changes are marked "frank-ra:".
+// frank-ra: the FRANK boards have their own MIX cache, crash-safe and
+// verified (FRANK/flash_cache_frank.cpp); this one is upstream's
+#ifndef FRANK_RA_BOARD
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -9,27 +12,12 @@
 
 #include "hardware/flash.h"
 #include "hardware/sync.h"
-#include "hardware/watchdog.h"
 
 #include "file.h"
 
 #include "config.h"
 
-#ifdef FRANK_M2
-// frank-ra: the flash writes keep the fast flash timing (FRANK/platform)
-#include "frank_flash.h"
-#define flash_range_erase(o, n) frank_flash_erase(o, n)
-#define flash_range_program(o, d, n) frank_flash_program(o, d, n)
-#endif
-
-#ifdef FRANK_M2
-// frank-ra: hi-res MIX files are bigger (LOCAL 3.8 MB, HIRES 5.8 MB, ...):
-// all but the first 2 MB of the 16 MB flash (the firmware is ~1.1 MB;
-// FRANK/CMakeLists.txt checks it ends below)
-#define FLASH_CACHE_SIZE (14 * 1024 * 1024)
-#else
 #define FLASH_CACHE_SIZE (10 * 1024 * 1024)
-#endif
 #define FLASH_CACHE_START (PICO_FLASH_SIZE_BYTES - FLASH_CACHE_SIZE)
 static_assert(FLASH_CACHE_START > 0);
 
@@ -63,9 +51,6 @@ void Pico_Flash_Cache_Init()
         auto status = save_and_disable_interrupts();
         flash_range_erase(FLASH_CACHE_START + off, step);
         restore_interrupts(status);
-#ifdef FRANK_M2
-        watchdog_update(); // frank-ra: 10 MB take a while
-#endif
 
         printf("%u/%u\r", off, FLASH_CACHE_SIZE);
     }
@@ -110,11 +95,7 @@ const void *Pico_Flash_Cache(const char *filename, uint32_t start_offset, uint32
 
         // found it
         if(strcmp(filename, (const char *)ptr) == 0)
-#ifdef FRANK_M2
-            return (const void *)(XIP_BASE + scan_offset + 16); // frank-ra: cached, as below
-#else
             return ptr + 16;
-#endif
 
         scan_offset += size + 16;
         // re-align
@@ -122,15 +103,6 @@ const void *Pico_Flash_Cache(const char *filename, uint32_t start_offset, uint32
     }
 
     // didn't find it
-#ifdef FRANK_M2
-    // frank-ra: no room left (the expansions' MIX files on top of the
-    // game's): the caller loads it into RAM instead (RA/mixfile.cpp)
-    if(scan_offset + ((size + 16 + FLASH_PAGE_SIZE - 1) & ~(FLASH_PAGE_SIZE - 1)) > FLASH_CACHE_START + FLASH_CACHE_SIZE)
-    {
-        printf("flash cache full: %s not cached\n", filename);
-        return NULL;
-    }
-#endif
     auto file = Open_File(filename, READ);
     if(file == -1)
     {
@@ -171,9 +143,6 @@ const void *Pico_Flash_Cache(const char *filename, uint32_t start_offset, uint32
         restore_interrupts(status);
 
         flash_offset += FLASH_PAGE_SIZE;
-#ifdef FRANK_M2
-        watchdog_update(); // frank-ra: big MIX files take a while
-#endif
 
         if(read > remaining)
             remaining = 0;
@@ -188,14 +157,9 @@ const void *Pico_Flash_Cache(const char *filename, uint32_t start_offset, uint32
 
     Close_File(file);
 
-#ifdef FRANK_M2
-    // frank-ra: through the cached window (the game reads tiles and
-    // sprites from here every frame; the SDK flushes the cache after writes)
-    return (const void *)(XIP_BASE + scan_offset + 16);
-#else
     return (const void *)(XIP_NOCACHE_NOALLOC_BASE + scan_offset + 16);
-#endif
 #else
     return nullptr;
 #endif
 }
+#endif // frank-ra

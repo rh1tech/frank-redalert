@@ -4,10 +4,10 @@
  * Copyright (c) 2026 Mikhail Matveev <xtreme@rh1.tech>
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
- * PICOLIB's display interface (PICOLIB/driver/display.h) on the FRANK M2:
- * HDMI 640x480@60 from the HSTX (psx_video, core 1), 8-bit paletted from
- * the SRAM frame (platform/dx_video.c). The game's 640x400 screen is rows
- * 40..439 of it; the mouse cursor is laid over the scan-out (index 0 is
+ * PICOLIB's display interface (PICOLIB/driver/display.h) on the FRANK
+ * boards: HDMI 640x480@60 from the HSTX (frank-sdk's psx_video, core 1),
+ * 8-bit paletted from the SRAM frame (platform/dx_video.c). The game's
+ * 640x400 screen is rows 40..439 of it; the mouse cursor is laid over the scan-out (index 0 is
  * transparent), never drawn into the frame.
  */
 
@@ -18,6 +18,8 @@
 
 #include "display.h"
 #include "dx_video.h"
+#include "frank/platform.h"
+#include "ui/ra_welcome.h"
 extern "C" {
 #include "psx_video.h"
 }
@@ -33,6 +35,8 @@ void init_display()
 {
     memset(dx_video_front(), 0, DX_W * DX_H);
     psxv_init();
+    psxv_set_mode(DX_W, DX_H);         /* frank-sdk's default is 800x600 */
+    psxv_set_audio_sample_rate(44100); /* FRANK/audio_frank.cpp: the 22050 Hz mix, each sample twice */
     dx_video_init();
 }
 
@@ -45,11 +49,13 @@ extern "C" void platform_watchdog_feed(void);
 extern "C" void platform_boot_ok(void);
 
 /* the game's input poll (often, in every wait loop too: PICOLIB/input.cpp):
- * the boot guard's watchdog fed; ten seconds of it make the boot good */
+ * the boot guard's watchdog fed, frank-sdk's stall watcher told the game
+ * goes on; ten seconds of it make the boot good */
 void Frank_Input_Alive(void)
 {
     static uint32_t polls;
     platform_watchdog_feed();
+    frank_crumb_tick();
     if (++polls == 2000) platform_boot_ok();
 }
 
@@ -67,6 +73,7 @@ void update_display(uint32_t time)
 /* RA/conquer.cpp Main_Loop: one game frame */
 void Frank_Frame(void)
 {
+    frank_crumb(1, 0); /* the game's frame loop: a hang here ends in safe mode (frank-sdk) */
     uint32_t now = time_us_32();
     if (fps_last_us) {
         uint32_t dt = now - fps_last_us;
@@ -209,7 +216,9 @@ void set_screen_palette(const uint8_t *colours, int num_cols)
     for (int i = 0; i < num_cols && i < 256; i++)
         for (int c = 0; c < 3; c++)
             pal_rgba[i][c] = (uint8_t)(colours[i * 3 + c] << 2 | colours[i * 3 + c] >> 4);
-    dx_video_set_palette(&pal_rgba[0][0], 4);
+    /* held back while the welcome screen is up (FRANK/ui/ra_welcome.cpp
+     * puts the game's on at its end) */
+    if (!welcome_active()) dx_video_set_palette(&pal_rgba[0][0], 4);
 }
 
 const uint8_t (*Frank_Palette(void))[4] { return pal_rgba; }
@@ -225,7 +234,7 @@ static bool cur_valid;
 
 static void cursor_show()
 {
-    if (!cur_valid) {
+    if (!cur_valid || welcome_active()) { /* not over the welcome screen */
         dx_video_set_cursor(NULL);
         return;
     }

@@ -7,7 +7,7 @@
 #include "font.h"
 #include "gbuffer.h"
 #include "misc.h"
-#ifdef FRANK_M2
+#ifdef FRANK_RA_BOARD
 void Frank_Dirty(void *viewport, int y, int h); // frank-ra: FRANK/dirty.cpp
 #endif
 
@@ -26,7 +26,7 @@ inline int Make_Code(int x, int y, int w, int h)
 
 void Buffer_Put_Pixel(void *thisptr, int x, int y, unsigned char color)
 {
-#ifdef FRANK_M2
+#ifdef FRANK_RA_BOARD
     Frank_Dirty(thisptr, y, 1); // frank-ra: rows written (FRANK/dirty.cpp)
 #endif
     auto vp_dst = (GraphicViewPortClass *)thisptr;
@@ -55,7 +55,7 @@ int	Buffer_Get_Pixel(void * thisptr, int x, int y)
 
 void Buffer_Clear(void *thisptr, unsigned char color)
 {
-#ifdef FRANK_M2
+#ifdef FRANK_RA_BOARD
     Frank_Dirty(thisptr, 0, ((GraphicViewPortClass *)thisptr)->Get_Height()); // frank-ra: rows written (FRANK/dirty.cpp)
 #endif
     auto vp_dst = (GraphicViewPortClass *)thisptr;
@@ -145,7 +145,7 @@ long Buffer_To_Buffer(void *thisptr, int x_pixel, int y_pixel, int pixel_width, 
 
 long Buffer_To_Page(int dx_pixel, int dy_pixel, int pixel_width, int pixel_height, void *Buffer, void *view)
 {
-#ifdef FRANK_M2
+#ifdef FRANK_RA_BOARD
     Frank_Dirty(view, dy_pixel, pixel_height); // frank-ra: rows written (FRANK/dirty.cpp)
 #endif
     auto vp_dst = (GraphicViewPortClass *)view;
@@ -214,7 +214,7 @@ long Buffer_To_Page(int dx_pixel, int dy_pixel, int pixel_width, int pixel_heigh
 bool Linear_Blit_To_Linear(void *thisptr, void * dest, int x_pixel, int y_pixel, int dx_pixel,
     int dy_pixel, int pixel_width, int pixel_height, bool trans)
 {
-#ifdef FRANK_M2
+#ifdef FRANK_RA_BOARD
     Frank_Dirty(dest, dy_pixel, pixel_height); // frank-ra: rows written (FRANK/dirty.cpp)
 #endif
     // trans seems to only be used by TD
@@ -373,7 +373,7 @@ bool Linear_Blit_To_Linear(void *thisptr, void * dest, int x_pixel, int y_pixel,
 
 bool Linear_Scale_To_Linear(void *thisptr, void *dest, int src_x, int src_y, int dst_x, int dst_y, int src_w, int src_h, int dst_w, int dst_h, bool trans, char *remap)
 {
-#ifdef FRANK_M2
+#ifdef FRANK_RA_BOARD
     Frank_Dirty(dest, dst_y, dst_h); // frank-ra: rows written (FRANK/dirty.cpp)
 #endif
     // Check for scale error when to or from size 0,0
@@ -605,7 +605,7 @@ bool Linear_Scale_To_Linear(void *thisptr, void *dest, int src_x, int src_y, int
 
 long Buffer_Print(void *thisptr, const char *str, int x, int y, int fcolor, int bcolor)
 {
-#ifdef FRANK_M2
+#ifdef FRANK_RA_BOARD
     Frank_Dirty(thisptr, y, 32); // frank-ra: rows written (FRANK/dirty.cpp)
 #endif
     auto vp_dst = (GraphicViewPortClass *)thisptr;
@@ -764,7 +764,7 @@ long Buffer_Print(void *thisptr, const char *str, int x, int y, int fcolor, int 
 
 void Buffer_Draw_Line(void *thisptr, int sx, int sy, int dx, int dy, unsigned char color)
 {
-#ifdef FRANK_M2
+#ifdef FRANK_RA_BOARD
     Frank_Dirty(thisptr, sy < dy ? sy : dy, (sy < dy ? dy - sy : sy - dy) + 1); // frank-ra: rows written (FRANK/dirty.cpp)
 #endif
     auto vp_dst = (GraphicViewPortClass *)thisptr;
@@ -945,7 +945,7 @@ void Buffer_Draw_Line(void *thisptr, int sx, int sy, int dx, int dy, unsigned ch
 
 void Buffer_Fill_Rect(void *thisptr, int sx, int sy, int dx, int dy, unsigned char color)
 {
-#ifdef FRANK_M2
+#ifdef FRANK_RA_BOARD
     Frank_Dirty(thisptr, sy, dy - sy + 1); // frank-ra: rows written (FRANK/dirty.cpp)
 #endif
     auto vp_dst = (GraphicViewPortClass *)thisptr;
@@ -987,7 +987,7 @@ void Buffer_Fill_Rect(void *thisptr, int sx, int sy, int dx, int dy, unsigned ch
 
 void Buffer_Remap(void * thisptr, int sx, int sy, int width, int height, void *remap)
 {
-#ifdef FRANK_M2
+#ifdef FRANK_RA_BOARD
     Frank_Dirty(thisptr, sy, height); // frank-ra: rows written (FRANK/dirty.cpp)
 #endif
     if(!remap)

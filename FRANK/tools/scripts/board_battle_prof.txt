@@ -1,5 +1,5 @@
 # frank-redalert: the battle of board_battle.txt, profiled (prof 8 while
-# all 96 units fight): FRANK/tools/prof.py LOG build/m2/RA/frank-redalert.elf
+# all 96 units fight): FRANK/tools/prof.py LOG build/m2/RA/m2_frank-redalert.elf
 0 fps
 +0 flick on
 +15000 mouse 320 300

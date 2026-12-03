@@ -131,7 +131,7 @@ int cdc_xfer_command(const char *line) {
         return 1;
     }
     if (sscanf(line, "ls %127s", path) == 1) {
-        DIR dir;
+        FFDIR dir;
         FILINFO fi;
         if (f_opendir(&dir, path) != FR_OK) {
             printf("ERR no %s\n", path);

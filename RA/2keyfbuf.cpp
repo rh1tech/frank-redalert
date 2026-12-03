@@ -5,7 +5,7 @@
 #include <string.h>
 
 #include "shape.h"
-#ifdef FRANK_M2
+#ifdef FRANK_RA_BOARD
 void Frank_Dirty(void *viewport, int y, int h); // frank-ra: FRANK/dirty.cpp
 #endif
 
@@ -203,7 +203,7 @@ extern "C" long Buffer_Frame_To_Page(int x, int y, int w, int h, void *src, Grap
 		x -= w / 2;
 		y -= h / 2;
 	}
-#ifdef FRANK_M2
+#ifdef FRANK_RA_BOARD
 	Frank_Dirty(&dest, y, h); // frank-ra: rows written (FRANK/dirty.cpp)
 #endif
 

@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# frank-redalert — Command & Conquer: Red Alert for RP2350 (from frank-diablo)
+# frank-redalert — Command & Conquer: Red Alert for RP2350 (FRANK boards; from frank-diablo)
 #
 # Copyright (c) 2026 Mikhail Matveev <xtreme@rh1.tech>
 # SPDX-License-Identifier: GPL-3.0-or-later
@@ -10,15 +10,19 @@
 # its USB CDC console and reboots into BOOTSEL; then the image is loaded,
 # verified and started.
 #
-# Usage: ./flash.sh [target] [build dir]   (default frank-redalert, build/m2/RA)
+# Usage: ./flash.sh [BOARD] [build dir]   (default M2, build/<board>)
+#   the image is <build dir>/RA/<board>_frank-redalert.uf2 (./build.sh BOARD)
 # Environment: CONSOLE=/dev/cu.usbmodemXXXX (default: the board's CDC ports)
+# A build with no USB console (./build.sh BOARD hid on M2, NA, NB, TW, OL)
+# or with the UART console (TW) cannot be sent "~BOOT~" over USB: put the
+# board in BOOTSEL by hand first.
 
 set -u
 cd "$(dirname "$0")"
-TARGET=${1:-frank-redalert}
-DIR=${2:-${BUILD_DIR:-build/m2/RA}}
-UF2="$DIR/${TARGET}.uf2"
-[ -f "$UF2" ] || { echo "no $UF2: run ./build.sh" >&2; exit 1; }
+BOARD=$(echo "${1:-M2}" | tr A-Z a-z)
+DIR=${2:-${BUILD_DIR:-build/$BOARD}}
+UF2="$DIR/RA/${BOARD}_frank-redalert.uf2"
+[ -f "$UF2" ] || { echo "no $UF2: run ./build.sh $(echo "$BOARD" | tr a-z A-Z)" >&2; exit 1; }
 
 # "info" fails on a half-written image too, so the device answering is what counts
 in_bootsel() { ! timeout 5 picotool info 2>&1 | grep -q "No accessible RP"; }

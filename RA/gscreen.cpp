@@ -478,7 +478,7 @@ void GScreenClass::Blit_Display(void)
 		if (SeenBuff.Get_Width()!=320){
 	#endif
 			WWMouse->Draw_Mouse(&HidPage);
-#ifdef FRANK_M2
+#ifdef FRANK_RA_BOARD
 			// frank-ra: the copy timed, the screen checked after it ("fps",
 			// "flick" on the console: FRANK/display_frank.cpp)
 			extern void Frank_Blit_Begin(void);

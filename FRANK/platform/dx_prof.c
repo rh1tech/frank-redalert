@@ -5,8 +5,9 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * PC-sampling profiler for core 0 ("prof SECONDS" on the console).
- * A TIMER1 alarm interrupts core 0 at 1 kHz and the naked handler takes the
- * interrupted PC from the exception frame (after frank-castle's profiler).
+ * TIMER1's alarm 1 interrupts core 0 at 1 kHz and the naked handler takes
+ * the interrupted PC from the exception frame (after frank-castle's
+ * profiler). Alarm 0 (TIMER1_IRQ_0) is frank-sdk's stall watcher.
  * When done the samples are sorted and printed as a histogram of
  * addresses ("PROF <addr> <count>"), short enough to survive a lossy UART;
  * FRANK/tools/prof.py maps the buckets to functions.
@@ -35,16 +36,16 @@ extern char memcpy[], memset[], strcmp[];
  * bit 0 (FRANK/tools/prof.py shows it as "memcpy/memset from ...") */
 void __not_in_flash_func(dx_prof_record)(uint32_t pc, uint32_t lr) {
     timer_hw_t *t = timer1_hw;
-    t->intr = 1u << 0;
+    t->intr = 1u << 1;
     if (!running) return;
-    t->alarm[0] = t->timerawl + 1000000 / PROF_HZ;
+    t->alarm[1] = t->timerawl + 1000000 / PROF_HZ;
     if (pc - (uint32_t)(uintptr_t)memcpy < 0x100 || pc - (uint32_t)(uintptr_t)memset < 0x100 ||
         pc - (uint32_t)(uintptr_t)strcmp < 0x100)
         pc = (lr & ~1u) | 1u;
     samples[nsamples++] = pc;
     if (nsamples >= want) {
         running = false;
-        t->inte &= ~1u;
+        t->inte &= ~2u;
     }
 }
 
@@ -68,14 +69,14 @@ void dx_prof_start(int seconds) {
     nsamples = 0;
     timer_hw_t *t = timer1_hw;
     if (!installed) {
-        irq_set_exclusive_handler(TIMER1_IRQ_0, dx_prof_isr);
-        irq_set_priority(TIMER1_IRQ_0, 0x40);
-        irq_set_enabled(TIMER1_IRQ_0, true);
+        irq_set_exclusive_handler(TIMER1_IRQ_1, dx_prof_isr);
+        irq_set_priority(TIMER1_IRQ_1, 0x40);
+        irq_set_enabled(TIMER1_IRQ_1, true);
         installed = true;
     }
     running = true;
-    t->inte |= 1u;
-    t->alarm[0] = t->timerawl + 1000;
+    t->inte |= 2u;
+    t->alarm[1] = t->timerawl + 1000;
     printf("prof: sampling %lu ticks\n", (unsigned long)want);
 }
 

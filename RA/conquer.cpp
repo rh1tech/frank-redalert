@@ -313,6 +313,16 @@ void Main_Game(int argc, char * argv[])
 							Map.Revert_Mouse_Shape();
 							SpecialDialog = SDLG_NONE;
 							break;
+#ifdef FRANK_RA
+						case SDLG_FRANK: // frank-ra: the board's settings (F12)
+							Map.Help_Text(TXT_NONE);
+							Map.Override_Mouse_Shape(MOUSE_NORMAL, false);
+							extern void Frank_Settings_Dialog(void);
+							Frank_Settings_Dialog();
+							Map.Revert_Mouse_Shape();
+							SpecialDialog = SDLG_NONE;
+							break;
+#endif
 
 						case SDLG_SURRENDER:
 							Map.Help_Text(TXT_NONE);
@@ -378,6 +388,16 @@ void Main_Game(int argc, char * argv[])
 						Map.Revert_Mouse_Shape();
 						SpecialDialog = SDLG_NONE;
 						break;
+#ifdef FRANK_RA
+					case SDLG_FRANK: // frank-ra: the board's settings (F12)
+						Map.Help_Text(TXT_NONE);
+						Map.Override_Mouse_Shape(MOUSE_NORMAL, false);
+						extern void Frank_Settings_Dialog(void);
+						Frank_Settings_Dialog();
+						Map.Revert_Mouse_Shape();
+						SpecialDialog = SDLG_NONE;
+						break;
+#endif
 
 					case SDLG_SURRENDER:
 						Map.Help_Text(TXT_NONE);
@@ -849,6 +869,18 @@ void Keyboard_Process(KeyNumType & input)
 		Map.SidebarClass::Scroll(false, -1);
 		input = KN_NONE;
 	}
+
+#ifdef FRANK_RA
+	/*
+	**	frank-ra: F12 brings up the board's settings (FRANK/ra_dialogs.cpp),
+	**	outside the main loop as the options dialog is
+	*/
+	if (key == KN_F12 && SpecialDialog == SDLG_NONE) {
+		Map.Help_Text(TXT_NONE);
+		SpecialDialog = SDLG_FRANK;
+		input = KN_NONE;
+	}
+#endif
 
 	/*
 	**	Brings up the options dialog box.
@@ -2156,7 +2188,7 @@ Mono_Set_Cursor(0,0);
 
 	if (!GameActive) return(!GameActive);
 
-#ifdef FRANK_M2
+#ifdef FRANK_RA_BOARD
 	// frank-ra: one game frame, for "fps" (FRANK/display_frank.cpp)
 	extern void Frank_Frame(void);
 	Frank_Frame();
@@ -2320,7 +2352,7 @@ Mono_Set_Cursor(0,0);
 	/*
 	**	Check for player wins or loses according to global event flag.
 	*/
-#ifdef FRANK_M2
+#ifdef FRANK_RA_BOARD
 	// frank-ra: the harness's "noend" (FRANK/ra_cmds.cpp): a test scene
 	// does not end on a win or a loss
 	extern bool Frank_No_End;
@@ -5388,7 +5420,7 @@ int Owner_From_Name(char const * text)
  *=============================================================================================*/
 void Shake_The_Screen(int shakes)
 {
-#ifdef FRANK_M2
+#ifdef FRANK_RA_BOARD
 	// frank-ra: off unless ScreenShake=yes in REDALERT.INI or "shake on"
 	// (FRANK/ra_cmds.cpp); the shake's own copies jolt the picture, so the
 	// flicker check leaves them out (FRANK/display_frank.cpp)

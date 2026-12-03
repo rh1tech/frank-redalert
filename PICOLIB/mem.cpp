@@ -10,8 +10,8 @@
 void (*Memory_Error)(void) = NULL;
 void (*Memory_Error_Exit)(char *string) = NULL;
 
-#ifdef FRANK_M2
-// frank-ra: the FRANK M2's heap (FRANK/platform/dx_malloc.c) is in PSRAM
+#ifdef FRANK_RA_BOARD
+// frank-ra: the FRANK boards' heap (FRANK/platform/dx_malloc.c) is in PSRAM
 // already: these are malloc and free
 void PSRAM_Alloc_Init() {}
 void *PSRAM_Alloc(size_t size) { return malloc(size); }
@@ -104,14 +104,14 @@ void *Resize_Alloc(void *original_ptr, unsigned long new_size_in_bytes)
     return ptr;
 }
 
-#ifdef FRANK_M2
+#ifdef FRANK_RA_BOARD
 extern "C" size_t dx_heap_psram_free(void); // frank-ra
 #endif
 
 long Ram_Free(MemoryFlagType flag)
 {
     // used by WSA to decide allocation size
-#ifdef FRANK_M2
+#ifdef FRANK_RA_BOARD
     // frank-ra: the PSRAM heap's (FRANK/platform/dx_malloc.c); newlib's
     // mallinfo would pull in its own allocator
     return (long)dx_heap_psram_free();

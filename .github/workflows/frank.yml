@@ -1,0 +1,46 @@
+#
+# frank-redalert — Command & Conquer: Red Alert for RP2350 (FRANK boards)
+#
+# Copyright (c) 2026 Mikhail Matveev <xtreme@rh1.tech>
+# https://github.com/rh1tech/frank-redalert
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# The firmware for every FRANK board on frank-sdk (the submodule), the
+# development and the release builds (./build.sh BOARD [hid]).
+
+name: FRANK boards
+
+on:
+  push:
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        board: [M2, NA, NB, FZ, FN, TW, OL, AF]
+        variant: ["", "hid"]
+
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        submodules: true
+
+    - name: Checkout Pico SDK
+      uses: actions/checkout@v7
+      with:
+        repository: raspberrypi/pico-sdk
+        ref: 2.2.0
+        path: pico-sdk
+        submodules: true
+
+    - name: Install toolchain
+      run: sudo apt update && sudo apt install cmake ninja-build gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib
+
+    - name: Build
+      env:
+        PICO_SDK_PATH: ${{ github.workspace }}/pico-sdk
+      run: ./build.sh ${{ matrix.board }} ${{ matrix.variant }}

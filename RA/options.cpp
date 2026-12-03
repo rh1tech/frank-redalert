@@ -594,12 +594,6 @@ void OptionsClass::Load_Settings(void)
 	Set_Shuffle(ini.Get_Bool(OPTIONS, "IsScoreShuffle", IsScoreShuffle));
 	SlowPalette = ini.Get_Bool(OPTIONS, "SlowPalette", SlowPalette);
 	IsPaletteScroll = ini.Get_Bool(OPTIONS, "PaletteScroll", IsPaletteScroll);
-#ifdef FRANK_M2
-	// frank-ra: the screen jolts on big explosions, off unless asked for
-	// (FRANK/ra_cmds.cpp)
-	extern bool Frank_Screen_Shake;
-	Frank_Screen_Shake = ini.Get_Bool(OPTIONS, "ScreenShake", Frank_Screen_Shake);
-#endif
 
 	KeyForceMove1 = (KeyNumType)ini.Get_Int(HotkeyName, "KeyForceMove1", KeyForceMove1);
 	KeyForceMove2 = (KeyNumType)ini.Get_Int(HotkeyName, "KeyForceMove2", KeyForceMove2);
@@ -761,10 +755,6 @@ void OptionsClass::Save_Settings (void)
 	ini.Put_Bool(OPTIONS, "IsScoreRepeat", IsScoreRepeat);
 	ini.Put_Bool(OPTIONS, "IsScoreShuffle", IsScoreShuffle);
 	ini.Put_Bool(OPTIONS, "PaletteScroll", IsPaletteScroll);
-#ifdef FRANK_M2
-	extern bool Frank_Screen_Shake; // frank-ra: as read in Load_Settings
-	ini.Put_Bool(OPTIONS, "ScreenShake", Frank_Screen_Shake);
-#endif
 
 	ini.Put_Int(HotkeyName, "KeyForceMove1", KeyForceMove1);
 	ini.Put_Int(HotkeyName, "KeyForceMove2", KeyForceMove2);

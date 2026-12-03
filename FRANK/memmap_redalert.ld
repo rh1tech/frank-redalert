@@ -2,15 +2,17 @@
  * frank-redalert — Command & Conquer: Red Alert for RP2350
  *
  * Linker script, derived from the pico-sdk 2.2 memmap_default.ld (through
- * frank-diablo's memmap_diablo.ld):
+ * frank-diablo's memmap_diablo.ld), with frank-sdk's symbols (its
+ * ld/memmap_frank.ld):
  *  - in PSRAM (0x11000000): .psram_bss/.dx_psram_data and the .data/.bss
  *    of the game (the RA objects: frank-redalert, tech, jshell, vqa32);
  *    upstream's ".psram_data" buffers are zero-filled (NOLOAD);
  *  - the drawing code (drawbuff, shape, 2keyfbuf, winasm, iconcach,
  *    lcwuncmp, dirty) and
  *    .time_critical code run from SRAM;
- *  - the firmware must end below the flash asset cache (DX_FCACHE_OFFSET,
- *    passed as __dx_fcache_offset);
+ *  - the firmware must end below the flash it keeps after itself: the
+ *    splash cache, then the MIX cache (FRANK/CMakeLists.txt; passed as
+ *    __dx_fcache_offset);
  *  - 32 KB main stack in its own RAM region.
  */
 
@@ -58,7 +60,7 @@ SECTIONS
         *libgcc.a:cmse_nonsecure_call.o
         /* frank-diablo: the engine's sprite and tile renderers run from
          * SRAM, out of the XIP cache (INCLUDE'd list, see CMakeLists.txt) */
-        *(EXCLUDE_FILE(*libgcc.a:_udivmoddi4.o *libgcc.a:_aeabi_ldivmod.o *libc.a:*lib_a-mem*.o *libc.a:*libc_a-mem*.o *libg.a:*libc_a-mem*.o *libm.a: *drawbuff.cpp.o *shape.cpp.o *2keyfbuf.cpp.o *winasm.cpp.o *iconcach.cpp.o *lcwuncmp.cpp.o *dirty.cpp.o) .text*)
+        *(EXCLUDE_FILE(*libgcc.a:_udivmoddi4.o *libgcc.a:_aeabi_ldivmod.o *libgcc.a:_aeabi_uldivmod.o *libc.a:*lib_a-mem*.o *libc.a:*libc_a-mem*.o *libg.a:*libc_a-mem*.o *libm.a: *drawbuff.cpp.o *shape.cpp.o *2keyfbuf.cpp.o *winasm.cpp.o *iconcach.cpp.o *lcwuncmp.cpp.o *dirty.cpp.o) .text*)
         *(.flashtext*)
         *(.fini)
         /* Pull all c'tors into .text */
@@ -121,7 +123,7 @@ SECTIONS
         "ERROR: Pico second stage bootloader must be no more than 256 bytes in size")
 
     .rodata : {
-        *(EXCLUDE_FILE(*libgcc.a:_udivmoddi4.o *libgcc.a:_aeabi_ldivmod.o *libc.a:*lib_a-mem*.o *libm.a:) .rodata*)
+        *(EXCLUDE_FILE(*libgcc.a:_udivmoddi4.o *libgcc.a:_aeabi_ldivmod.o *libgcc.a:_aeabi_uldivmod.o *libc.a:*lib_a-mem*.o *libm.a:) .rodata*)
         *(.srodata*)
         . = ALIGN(4);
         *(SORT_BY_ALIGNMENT(SORT_BY_NAME(.flashdata*)))
@@ -165,7 +167,9 @@ SECTIONS
         . = ALIGN(4);
         __psram_data_start__ = .;
         /* the engine: its globals and tables */
-        EXCLUDE_FILE(*pico-sdk*) *frank-redalert.dir/*.o(.data .data.*) /* not the SDK built in the target */
+        /* not the SDK and frank-sdk built in the target: their drivers'
+         * state is read by interrupts while the flash is written */
+        EXCLUDE_FILE(*pico-sdk* *frank-sdk*) *frank-redalert.dir/*.o(.data .data.*)
         *tech.dir/*.o(.data .data.*)
         *jshell.dir/*.o(.data .data.*)
         *vqa32.dir/*.o(.data .data.*)
@@ -178,7 +182,7 @@ SECTIONS
     .psram_bss (NOLOAD) : {
         . = ALIGN(4);
         __psram_bss_start__ = .;
-        EXCLUDE_FILE(*pico-sdk*) *frank-redalert.dir/*.o(.bss .bss.* COMMON)
+        EXCLUDE_FILE(*pico-sdk* *frank-sdk*) *frank-redalert.dir/*.o(.bss .bss.* COMMON)
         *tech.dir/*.o(.bss .bss.* COMMON)
         *jshell.dir/*.o(.bss .bss.* COMMON)
         *vqa32.dir/*.o(.bss .bss.* COMMON)
@@ -193,6 +197,7 @@ SECTIONS
         . = ALIGN(4096);
         __psram_heap_start__ = .;
     } > PSRAM
+    __psram_heap_end__ = ORIGIN(PSRAM) + LENGTH(PSRAM);   /* frank-sdk's symbol */
     /* ============ end PSRAM ============ */
 
     .data : {
@@ -330,8 +335,10 @@ SECTIONS
     /* Check if data + heap + stack exceeds RAM limit */
     ASSERT(__StackLimit >= __HeapLimit, "region RAM overflowed")
 
+    /* frank-sdk: the flash after the firmware that is not its own (the cache) */
+    PROVIDE(__frank_flash_reserve = __dx_fcache_offset);
     ASSERT(__flash_binary_end <= ORIGIN(FLASH) + __dx_fcache_offset,
-        "ERROR: the firmware runs into the flash asset cache (raise DX_FCACHE_OFFSET)")
+        "ERROR: the firmware runs into the splash cache (FRANK/CMakeLists.txt RA_SPLASH_OFFSET)")
 
     ASSERT( __binary_info_header_end - __logical_binary_start <= 1024, "Binary info must be in first 1024 bytes of the binary")
     ASSERT( __embedded_block_end - __logical_binary_start <= 4096, "Embedded block must be in first 4096 bytes of the binary")

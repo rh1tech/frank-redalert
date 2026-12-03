@@ -4,7 +4,7 @@
 
 #include "iconcach.h"
 #include "gbuffer.h"
-#ifdef FRANK_M2
+#ifdef FRANK_RA_BOARD
 void Frank_Dirty(void *viewport, int y, int h); // frank-ra: FRANK/dirty.cpp
 #endif
 
@@ -118,7 +118,7 @@ void Buffer_Draw_Stamp_Clip(void const *thisptr, void const *icondata, int icon,
     // Now verify that the icon position is >= the minimums
     if(x_pixel + IconWidth < min_x || y_pixel + IconHeight < min_y)
         return;
-#ifdef FRANK_M2
+#ifdef FRANK_RA_BOARD
     Frank_Dirty((void *)thisptr, y_pixel, IconHeight); // frank-ra: rows written (FRANK/dirty.cpp)
 #endif
 
@@ -206,7 +206,7 @@ void Buffer_Draw_Stamp_Clip(void const *thisptr, void const *icondata, int icon,
     else
     {
         // Fast non-transparent icon draw routine.
-#ifdef FRANK_M2
+#ifdef FRANK_RA_BOARD
         // frank-ra: whole 24-pixel rows (the map) as six word moves, without
         // a call per row (the icon data is not word aligned: the M33 moves
         // unaligned words, memcpy went byte by byte)

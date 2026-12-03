@@ -3,13 +3,13 @@
 # frank-redalert — turns a "prof" dump (PROF <addr> <count> lines from the UART)
 # into a per-function table, using the symbols of the ELF.
 #
-#   FRANK/tools/prof.py LOG [build/m2/RA/frank-redalert.elf] [TOP]
+#   FRANK/tools/prof.py LOG [build/m2/RA/m2_frank-redalert.elf] [TOP]
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 import bisect, re, subprocess, sys
 
 log = sys.argv[1]
-elf = sys.argv[2] if len(sys.argv) > 2 else "build/m2/RA/frank-redalert.elf"
+elf = sys.argv[2] if len(sys.argv) > 2 else "build/m2/RA/m2_frank-redalert.elf"
 top = int(sys.argv[3]) if len(sys.argv) > 3 else 40
 
 syms = []
