@@ -38,6 +38,7 @@ extern "C" void platform_watchdog_feed(void);
 extern "C" int platform_console_poll(void (*on_char)(int ch), void (*on_cmd)(const char *line));
 #ifdef RA_CDC_XFER
 extern "C" int cdc_xfer_command(const char *line);
+extern "C" int cdc_xfer_send_frame(const uint8_t *fb, const uint8_t (*pal)[4], int w, int h);
 #endif
 const uint8_t *ra_splash_location(void); /* ra_splash_store.cpp: the cache in flash */
 const uint8_t (*Frank_Palette(void))[4]; /* FRANK/display_frank.cpp: the game's (held back while the welcome is up) */
@@ -349,11 +350,15 @@ void Frank_Welcome_Title(void)
     else plain_all();
 }
 
-/* the intro starts: the title page first stays its minimum time */
+static void boot_cmd(const char *line);
+
+/* the intro starts: the title page first stays its minimum time (the
+ * console answered meanwhile: "shot" takes the welcome screen) */
 void Frank_Welcome_End(void)
 {
     while (active && art && now_ms() - shown_ms < WELCOME_MIN_MS) {
         platform_watchdog_feed();
+        platform_console_poll(NULL, boot_cmd);
         welcome_tick();
         sleep_ms(10);
     }
@@ -506,6 +511,12 @@ static void boot_cmd(const char *line)
 {
 #ifdef RA_CDC_XFER
     if (cdc_xfer_command(line)) return;
+    if (!strncmp(line, "shot", 4) && art) { /* the welcome screen, exactly */
+        static uint8_t pal[256][4];
+        for (int i = 0; i < 256; i++) memcpy(pal[i], art_pal + 3 * i, 3);
+        cdc_xfer_send_frame(dx_video_front(), pal, DX_W, DX_H);
+        return;
+    }
 #endif
     printf("ERR %s (the game is not running yet)\n", line);
 }

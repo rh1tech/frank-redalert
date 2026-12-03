@@ -32,7 +32,7 @@ ours() {
     case "$1" in
         FRANK/*|docs/*|.githooks/*|.github/workflows/attribution.yml|.github/workflows/frank.yml) return 0 ;;
         build.sh|release.sh|flash.sh|version.txt|MODIFICATIONS.md) return 0 ;;
-        .gitmodules|frank-sdk) return 0 ;; # frank-sdk, the board code (a submodule)
+        .gitmodules|frank-sdk|screenshots/*) return 0 ;; # frank-sdk, the board code (a submodule)
         README.md) return 0 ;; # upstream's README is docs/README-upstream.md
     esac
     return 1

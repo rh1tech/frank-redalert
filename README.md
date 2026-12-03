@@ -30,6 +30,16 @@ Pins, clocks and PSRAM/flash timings are frank-sdk's board files
 (GPIO 12–19), 8 MB of PSRAM and 16 MB of flash. Only the M2 has been run
 with this game so far; the others are built and linted, not yet tested.
 
+![Welcome screen](screenshots/welcome.png)
+![The intro](screenshots/intro.png)
+![Main menu](screenshots/menu.png)
+![Soviet mission 1](screenshots/mission.png)
+![Board Settings (F12)](screenshots/settings.png)
+![A battle](screenshots/battle.png)
+
+The exact frames from the board (the M2), taken over its console (`shot`,
+`FRANK/tools/scripts/board_screens.txt`).
+
 | | |
 |---|---|
 | CPU | RP2350 at the board's clock (504 MHz on most), both cores |
@@ -179,6 +189,44 @@ the sound output (samples played, underruns), and with `flick on` every row
 the HDMI scan showed half updated. The host build plays the same scripts:
 `RA_SCRIPT=FILE` (run `rasdl` from `build/host/RA`, with the MIX files
 linked there).
+
+## Credits
+
+Command & Conquer: Red Alert
+- **[Westwood Studios](https://en.wikipedia.org/wiki/Westwood_Studios)**:
+  Command & Conquer: Red Alert (1996)
+- **[Electronic Arts](https://www.ea.com)**: the game's source code, released
+  under the GPL-3.0 with additional terms
+  ([CnC_Red_Alert](https://github.com/electronicarts/CnC_Red_Alert))
+
+The portable game code
+- **[Daft-Freak](https://github.com/Daft-Freak)**:
+  [CnC_and_Red_Alert](https://github.com/Daft-Freak/CnC_and_Red_Alert)
+  (`tiny-rebase`), the portable fork this port is built on: the SDL2
+  desktop build (`SDLLIB/`) and the first RP2350 platform layer
+  (`PICOLIB/`), with drivers from the
+  [32blit SDK](https://github.com/32blit/32blit-sdk) (Pimoroni)
+
+Libraries and drivers
+- **Markus F.X.J. Oberhumer**: [LZO](https://www.oberhumer.com/opensource/lzo/),
+  in the game's code
+- **Raspberry Pi Ltd**: the [Pico SDK](https://github.com/raspberrypi/pico-sdk)
+- [frank-sdk](https://github.com/rh1tech/frank-sdk): the board code (clocks,
+  PSRAM, the console, recovery, HDMI and HDMI's sound, I2S and the codecs,
+  the microSD and FatFs, USB, PIO-USB and PS/2 input); its own credits
+  (FatFs by ChaN, TinyUSB by Ha Thach, pico_hdmi by fliperama86, dlmalloc
+  by Doug Lea and others) are in its README and `docs/provenance.md`
+- The 6x8 font of the plain welcome screen: from
+  [frank-msx](https://github.com/rh1tech/frank-msx), traced from murmapple
+
+RP2350 port
+- **Mikhail Matveev** ([rh1.tech](https://rh1.tech), xtreme@rh1.tech): the
+  port to the FRANK boards, the hi-res 640x400 screen, the welcome screen,
+  Board Settings, the flash MIX cache and the board code (from
+  [frank-diablo](https://github.com/rh1tech/frank-diablo)). Sister ports:
+  [frank-war2](https://github.com/rh1tech/frank-war2),
+  [frank-quake2](https://github.com/rh1tech/frank-quake2),
+  [frank-idtech1](https://github.com/rh1tech/frank-idtech1).
 
 ## Licenses
 

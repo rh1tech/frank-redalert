@@ -1,0 +1,30 @@
+# frank-redalert: the README's screenshots (exact frames), right after a
+# reboot: the welcome screen, the menu, Soviet mission 1, Board Settings,
+# a battle. FRANK/tools/play.py FRANK/tools/scripts/board_screens.txt
+0 shot build/shots/welcome_a.ppm
++1500 shot build/shots/welcome_b.ppm
++1500 shot build/shots/welcome_c.ppm
++1500 shot build/shots/welcome_d.ppm
++16000 mouse 320 300
++3000 shot build/shots/menu.ppm
++0 click 320 230
++3000 click 500 251
++3000 click 318 227
++8000 key escape
++8000 key escape
++12000 mouse 600 390
++1000 shot build/shots/mission.ppm
++0 key f12
++3000 shot build/shots/settings.ppm
++0 key escape
++2000 noend
++0 reveal
++0 spawn 12 htank
++0 spawn 12 e1
++0 spawn 10 mtank enemy
++0 spawn 12 e3 enemy
++0 hunt
++9000 shot build/shots/battle_a.ppm
++3000 shot build/shots/battle_b.ppm
++3000 shot build/shots/battle_c.ppm
++0 quit
