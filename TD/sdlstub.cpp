@@ -153,3 +153,10 @@ void Shake_Screen(int shakes)
 	HidPage.Blit(SeenBuff);
 	Show_Mouse();
 }
+// frank-ra: SDLLIB's host script (FRANK/host/host_script.cpp) hands the
+// commands it does not know to the game; Tiberian Dawn has none of its own
+int Frank_Game_Command(const char *line)
+{
+	(void)line;
+	return 0;
+}

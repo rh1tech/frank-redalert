@@ -48,6 +48,12 @@ endif()
 
 add_compile_definitions(WIN32) # hopefully easier than DOS
 add_compile_definitions(FRANK_RA) # frank-ra: our changes (#ifdef FRANK_RA)
+# frank-ra: the welcome screen and the board settings (FRANK/: ra_title.cpp,
+# frank_board.h) exist on the FRANK boards and the desktop host build, not in
+# the plain Pico builds (raspberry-alert's boards: CI "CMake on Pico")
+if(FRANK_BOARD OR NOT PICO_SDK_PATH)
+    add_compile_definitions(FRANK_RA_UI)
+endif()
 
 
 add_subdirectory(port)

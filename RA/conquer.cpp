@@ -313,7 +313,7 @@ void Main_Game(int argc, char * argv[])
 							Map.Revert_Mouse_Shape();
 							SpecialDialog = SDLG_NONE;
 							break;
-#ifdef FRANK_RA
+#ifdef FRANK_RA_UI
 						case SDLG_FRANK: // frank-ra: the board's settings (F12)
 							Map.Help_Text(TXT_NONE);
 							Map.Override_Mouse_Shape(MOUSE_NORMAL, false);
@@ -388,7 +388,7 @@ void Main_Game(int argc, char * argv[])
 						Map.Revert_Mouse_Shape();
 						SpecialDialog = SDLG_NONE;
 						break;
-#ifdef FRANK_RA
+#ifdef FRANK_RA_UI
 					case SDLG_FRANK: // frank-ra: the board's settings (F12)
 						Map.Help_Text(TXT_NONE);
 						Map.Override_Mouse_Shape(MOUSE_NORMAL, false);

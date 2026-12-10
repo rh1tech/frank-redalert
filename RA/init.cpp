@@ -61,7 +61,7 @@
  * - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 #include	"function.h"
-#ifdef FRANK_RA
+#ifdef FRANK_RA_UI
 #include "frank_board.h" // frank-ra: the welcome screen (FRANK/ra_title.cpp)
 #endif
 #include	"loaddlg.h"
@@ -233,7 +233,7 @@ bool Init_Game(int , char * [])
 	*/
 	Init_CDROM_Access();
 
-#ifdef FRANK_RA
+#ifdef FRANK_RA_UI
 	/*
 	**	frank-ra: the title art and fonts are open: the welcome screen in the
 	**	game's look for the rest of the loading (FRANK/ra_title.cpp)
@@ -335,7 +335,7 @@ bool Init_Game(int , char * [])
 	**	Play the startup animation.
 	*/
 	if (!Special.IsFromInstall && !Special.IsFromWChat) {
-#ifdef FRANK_RA
+#ifdef FRANK_RA_UI
 		Frank_Welcome_End(); // frank-ra: the game's screens from here (FRANK/frank_board.h)
 #endif
 		VisiblePage.Clear();
