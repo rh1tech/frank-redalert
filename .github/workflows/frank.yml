@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        board: [M2, NA, NB, FZ, FN, TW, OL, AF]
+        board: [M2, NA, NB, FZ, FN, OL, AF]   # not TW: frank-sdk marks it unstable (it does not run 504 MHz)
         variant: ["", "hid"]
 
     steps:
