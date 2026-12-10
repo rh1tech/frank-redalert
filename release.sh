@@ -8,7 +8,8 @@
 # Release firmware for every board:
 #   ./release.sh [VERSION]      VERSION "A.BB" (default: version.txt, as it is)
 # Output: release/<board>_frank-redalert_<MHz>_A_BB.uf2 for each board (m2
-# na nb fz fn ol af), at 504 and 252 MHz. All are USB_HID builds (./build.sh BOARD hid): the
+# na nb fz fn ol af), at 504 MHz only: the game is not playable at 252 MHz,
+# so no 252 (or 378) MHz image is ever released. All are USB_HID builds (./build.sh BOARD hid): the
 # keyboard and mouse on USB (the native port, or PIO-USB on FZ, FN, AF) and
 # PS/2 where the board has it. 640x400 on 640x480 HDMI; the sound on HDMI
 # or the board's DAC, as chosen in the game (F12). No game data is included: the player copies REDALERT.MIX and
@@ -24,7 +25,7 @@ fi
 read -r MAJOR MINOR < version.txt
 VER=$(printf "%d_%02d" "$MAJOR" "$MINOR")
 mkdir -p release
-for mhz in 504 252; do
+for mhz in 504; do
 for B in M2 NA NB FZ FN OL AF; do
     b=$(echo $B | tr A-Z a-z)
     CLEAN=1 ./build.sh $B hid -DRA_MHZ=$mhz > /dev/null
