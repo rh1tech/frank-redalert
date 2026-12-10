@@ -7,12 +7,11 @@
 #
 # Release firmware for every board:
 #   ./release.sh [VERSION]      VERSION "A.BB" (default: version.txt, as it is)
-# Output: release/<board>_frank-redalert_A_BB.uf2 for each board (m2 na nb
-# fz fn tw ol af). All are USB_HID builds (./build.sh BOARD hid): the
+# Output: release/<board>_frank-redalert_<MHz>_A_BB.uf2 for each board (m2
+# na nb fz fn ol af), at 504 and 252 MHz. All are USB_HID builds (./build.sh BOARD hid): the
 # keyboard and mouse on USB (the native port, or PIO-USB on FZ, FN, AF) and
 # PS/2 where the board has it. 640x400 on 640x480 HDMI; the sound on HDMI
-# or the board's DAC, as chosen in the game (F12). Clocks: the board file's
-# (frank-sdk). No game data is included: the player copies REDALERT.MIX and
+# or the board's DAC, as chosen in the game (F12). No game data is included: the player copies REDALERT.MIX and
 # MAIN.MIX to /CnCRA/ on the SD card.
 #
 set -e
@@ -25,9 +24,11 @@ fi
 read -r MAJOR MINOR < version.txt
 VER=$(printf "%d_%02d" "$MAJOR" "$MINOR")
 mkdir -p release
-for B in M2 NA NB FZ FN TW OL AF; do
+for mhz in 504 252; do
+for B in M2 NA NB FZ FN OL AF; do
     b=$(echo $B | tr A-Z a-z)
-    CLEAN=1 ./build.sh $B hid > /dev/null
-    cp "build/$b-hid/RA/${b}_frank-redalert.uf2" "release/${b}_frank-redalert_${VER}.uf2"
-    echo "release/${b}_frank-redalert_${VER}.uf2"
+    CLEAN=1 ./build.sh $B hid -DRA_MHZ=$mhz > /dev/null
+    cp "build/$b-hid/RA/${b}_frank-redalert.uf2" "release/${b}_frank-redalert_${mhz}_${VER}.uf2"
+    echo "release/${b}_frank-redalert_${mhz}_${VER}.uf2"
+done
 done
