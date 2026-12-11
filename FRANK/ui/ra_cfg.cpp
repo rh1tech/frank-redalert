@@ -18,7 +18,7 @@
 #endif
 
 ra_cfg_t ra_cfg = {
-    0,  /* sound_out: HDMI */
+    1,  /* sound_out: the board's DAC (HDMI on a board with none): plain DVI */
     16, /* volume */
     10, /* mouse_speed */
     1,  /* mouse_invert */

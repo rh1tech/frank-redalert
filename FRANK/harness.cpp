@@ -173,6 +173,7 @@ void Frank_Input_Init(void)
 static void input_poll(void)
 {
     frank_input_poll();
+    Frank_Audio_Dvi_Check(); /* DEL at power-on: the sound off HDMI */
     frank_key_t ev;
     while (frank_input_key(&ev)) update_key_state(ev.key, ev.down);
     int dx, dy, wheel;

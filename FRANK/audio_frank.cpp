@@ -27,6 +27,7 @@
 
 #include "driver/audio.h"
 #include "frank/audio.h"
+#include "frank/video.h"
 #include "ui/ra_cfg.h"
 
 extern "C" {
@@ -156,7 +157,24 @@ void Frank_Audio_Set_Output(int o)
     if (o == RA_SOUND_HDMI) mix_pos = play_pos; /* the ring from now */
     __dmb();
     out = o;
+    /* the HDMI link only while the sound goes to it, else plain DVI, which
+     * every monitor shows (frank-sdk; DEL at power-on keeps it DVI) */
+    frank_video_set_dvi(o != RA_SOUND_HDMI);
     printf("audio: output %s\n", o == RA_SOUND_I2S ? "I2S" : "HDMI");
+}
+
+/* DEL held at power-on (frank-sdk: plain DVI this boot, no HDMI sound): the
+ * sound to the board's DAC, saved, so the next boots start in DVI too */
+void Frank_Audio_Dvi_Check(void)
+{
+    static bool done;
+    if (done || !frank_video_dvi_forced()) return;
+    done = true;
+    if (ra_cfg.sound_out != RA_SOUND_HDMI || !Frank_Audio_Has_I2S()) return;
+    ra_cfg.sound_out = RA_SOUND_I2S;
+    if (started) Frank_Audio_Set_Output(RA_SOUND_I2S);
+    ra_cfg_save();
+    printf("audio: DEL at power-on: the board's DAC, saved\n");
 }
 
 int Frank_Audio_Output(void) { return out; }

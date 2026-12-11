@@ -67,8 +67,10 @@ frame is what is left over. Sound plays with no gaps.
    root of a Red Alert CD; tested with EA's freeware Allies CD image) to
    `/CnCRA/` on the SD card.
 2. Flash your board's `<board>_frank-redalert_A_BB.uf2`: hold BOOTSEL, plug
-   in, copy the UF2 to the drive. The sound plays on HDMI; F12 in a mission
-   switches it to the board's DAC or codec.
+   in, copy the UF2 to the drive. The sound plays on the board's DAC or
+   codec, with the picture in plain DVI, which every monitor shows; F12 in a
+   mission switches it to HDMI. Del held at power-on brings DVI back and the
+   sound off HDMI.
 3. The first boot copies the game's main archives (13.4 MB: the art,
    sounds and texts) from the SD card to flash (the **flash cache**, 14 MB),
    so it takes longer; later boots reach the menu in about 15 s. Maps,
@@ -91,7 +93,7 @@ style (the game pauses under it, as under its Options):
 
 | Setting | | Default |
 |---|---|---|
-| Sound Output | HDMI, or the board's DAC or codec (none on the FRANK Nano) | HDMI |
+| Sound Output | HDMI, or the board's DAC or codec (none on the FRANK Nano); the picture is plain DVI unless it is HDMI | the DAC (HDMI on the Nano) |
 | Volume | Off–16 | 16 |
 | Mouse Speed | 0.2x–4.0x | 1.0x |
 | Invert Mouse Y | up and down swapped (the pointer follows the hand) | on |

@@ -36,6 +36,8 @@ bool ra_cfg_save(void);
  * the board has a DAC or codec at all */
 void Frank_Audio_Set_Output(int o);
 int Frank_Audio_Output(void);
+/* From the input poll: after DEL at power-on (DVI), the sound off HDMI */
+void Frank_Audio_Dvi_Check(void);
 bool Frank_Audio_Has_I2S(void);
 /* the values into the game (the screen shake) */
 void ra_cfg_apply(void);
