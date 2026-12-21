@@ -10,10 +10,10 @@
 
 name: FRANK boards
 
+# By hand only (the Actions tab or gh workflow run): the UF2s are released by
+# hand, so a push builds none.
 on:
-  push:
-  pull_request:
-    branches: [ "main" ]
+  workflow_dispatch:
 
 # On rbx1 (the repository's self-hosted runner, rp2350-builder): its ARM
 # toolchain, CMake and Ninja, and the Pico SDK 2.2.0 frank-sdk's CI uses

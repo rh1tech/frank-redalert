@@ -1,10 +1,9 @@
 name: CMake on Pico
 
+# By hand only (the Actions tab or gh workflow run): the UF2s are released by
+# hand, so a push builds none.
 on:
-  push:
-#    branches: [ "main" ]
-  pull_request:
-    branches: [ "main" ]
+  workflow_dispatch:
 
 # On rbx1 (the repository's self-hosted runner, rp2350-builder), with its ARM
 # toolchain. No artifacts: they count against the account's Actions storage.
