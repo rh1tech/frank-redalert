@@ -6,9 +6,11 @@ on:
   pull_request:
     branches: [ "main" ]
 
+# On rbx1 (the repository's self-hosted runner, rp2350-builder), with its ARM
+# toolchain. No artifacts: they count against the account's Actions storage.
 jobs:
   build:
-    runs-on: ${{ matrix.os }}
+    runs-on: [self-hosted, rp2350-builder]
 
     strategy:
       matrix:
@@ -48,9 +50,6 @@ jobs:
         cd lib/tinyusb/hw/mcu/raspberry_pi/Pico-PIO-USB
         git fetch && git checkout d15f0c62ac22348a8708e1626525fdba9466e1ee
 
-    - name: Install toolchain
-      run: sudo apt update && sudo apt install gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib
-
     - name: Set reusable strings
       # Turn repeated input strings (such as the build output directory) into step outputs. These step outputs can be used throughout the workflow file.
       id: strings
@@ -73,11 +72,3 @@ jobs:
     - name: Build
       run: cmake --build ${{ steps.strings.outputs.build-output-dir }} --config ${{ matrix.build_type }}
 
-    - name: Prepare Artifact
-      run: cmake --build ${{ steps.strings.outputs.build-output-dir }} --config ${{ matrix.build_type }} --target install
- 
-    - name: Upload Artifact
-      uses: actions/upload-artifact@v7
-      with:
-        name: ${{ steps.strings.outputs.artifact-name }}
-        path: ${{ steps.strings.outputs.build-install-dir }}

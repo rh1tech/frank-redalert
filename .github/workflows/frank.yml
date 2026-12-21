@@ -15,9 +15,12 @@ on:
   pull_request:
     branches: [ "main" ]
 
+# On rbx1 (the repository's self-hosted runner, rp2350-builder): its ARM
+# toolchain, CMake and Ninja, and the Pico SDK 2.2.0 frank-sdk's CI uses
+# (/opt/frank-ci/pico-sdk).
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, rp2350-builder]
     strategy:
       fail-fast: false
       matrix:
@@ -29,18 +32,7 @@ jobs:
       with:
         submodules: true
 
-    - name: Checkout Pico SDK
-      uses: actions/checkout@v7
-      with:
-        repository: raspberrypi/pico-sdk
-        ref: 2.2.0
-        path: pico-sdk
-        submodules: true
-
-    - name: Install toolchain
-      run: sudo apt update && sudo apt install cmake ninja-build gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib
-
     - name: Build
       env:
-        PICO_SDK_PATH: ${{ github.workspace }}/pico-sdk
+        PICO_SDK_PATH: /opt/frank-ci/pico-sdk
       run: ./build.sh ${{ matrix.board }} ${{ matrix.variant }}
