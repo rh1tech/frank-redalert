@@ -19,14 +19,15 @@ Electronic Arts Inc.; no trademark rights are granted (see `LICENSE.md`).
 | FRANK M2 (Murmulator 2.0 pinout) | `M2` | 504 MHz | TDA1387 I2S DAC | USB (native port), PS/2 |
 | FRANK Next rev A (master) | `NA` | 504 MHz | TLV320DAC3100 codec | USB hub (native port) |
 | FRANK Next rev B (master) | `NB` | 504 MHz | TLV320DAC3100 codec | USB hub (native port) |
-| FRANK Z0 | `FZ` | 378 MHz | TLV320DAC3100 codec | USB (PIO-USB) |
+| FRANK Z0 | `FZ` | 504 MHz | TLV320DAC3100 codec | USB (PIO-USB) |
 | FRANK Nano | `FN` | 504 MHz | none (HDMI only) | USB (PIO-USB) |
 | UKTailwind Pico Computer 3 | `TW` | 504 MHz | PCM5102A I2S DAC | USB hub (native port), PS/2 |
 | Olimex RP2350pc | `OL` | 504 MHz | ES8311 codec | USB hub (native port) |
-| Adafruit Fruit Jam | `AF` | 252 MHz | TLV320DAC3100 codec | USB (PIO-USB) |
+| Adafruit Fruit Jam | `AF` | 504 MHz | TLV320DAC3100 codec | USB (PIO-USB) |
 
-Pins, clocks and PSRAM/flash timings are frank-sdk's board files
-(`frank-sdk/boards/*.yaml`). Every board needs HDMI on the HSTX pins
+Pins and PSRAM/flash timings are frank-sdk's board files
+(`frank-sdk/boards/*.yaml`); the CPU runs at 504 MHz on every board, which
+the game needs. Every board needs HDMI on the HSTX pins
 (GPIO 12–19), 8 MB of PSRAM and 16 MB of flash. Only the M2 has been run
 with this game so far; the others are built and linted, not yet tested.
 
@@ -42,24 +43,25 @@ The exact frames from the board (the M2), taken over its console (`shot`,
 
 | | |
 |---|---|
-| CPU | RP2350 at the board's clock (504 MHz on most), both cores |
+| CPU | RP2350 at 504 MHz, both cores |
 | Memory | 520 KB SRAM, 8 MB PSRAM, 16 MB flash (M2: PSRAM 168 MHz, flash 126 MHz) |
 | Video | 640×480@60 HDMI, 8-bit paletted; the game's 640×400 in the middle |
 | Sound | 22050 Hz, over HDMI (44.1 kHz data islands) or the board's DAC/codec |
 | Input | USB keyboard and mouse, also behind a hub; PS/2 where the board has it |
 | Data | `REDALERT.MIX` and `MAIN.MIX` in `/CnCRA/` on a FAT32/exFAT SD card |
 
-Measured on the M2 (Allies mission 1; `FRANK/tools/scripts/`; before the
-move to frank-sdk):
+Measured on the M2 (Allies mission 1, the default game speed):
 
-| scene | fps | idle per frame |
+| scene | frames shown a second | logic steps a second |
 |---|---|---|
-| menu, mission, calm | 20.7–20.8 | 49–50 ms |
-| battle, 96 units fighting, map revealed | 19.3–20.0 | 34–48 ms |
+| mission, calm | about 60 | 20.8 |
+| battle, 96 units fighting, map revealed | 28–42 | 20.0–20.8 |
 
-The game logic runs at 20 frames a second (the default game speed), and
-the board keeps up with it in every scene measured: the spare time per
-frame is what is left over. Sound plays with no gaps.
+The game's logic takes about 20 steps a second at the default speed, and
+drew once for each. With **Smooth Motion** (on by default) the units,
+aircraft and shots are also drawn on their way between two steps, as often
+as the time left allows, up to the screen's 60 a second. Only the drawing
+changes: the rules, the saved games and the speed of the game are the same.
 
 ## Installing
 
@@ -68,11 +70,11 @@ frame is what is left over. Sound plays with no gaps.
    `/CnCRA/` on the SD card.
 2. Flash your board's `<board>_frank-redalert_A_BB.uf2`: hold BOOTSEL, plug
    in, copy the UF2 to the drive. The sound plays on the board's DAC or
-   codec, with the picture in plain DVI, which every monitor shows; F12 in a
-   mission switches it to HDMI. Del held at power-on brings DVI back and the
+   codec, with the picture in plain DVI, which every monitor shows; F12
+   switches it to HDMI. Del held at power-on brings DVI back and the
    sound off HDMI.
 3. The first boot copies the game's main archives (13.4 MB: the art,
-   sounds and texts) from the SD card to flash (the **flash cache**, 14 MB),
+   sounds and texts) from the SD card to flash (the **flash cache**, 13.7 MB),
    so it takes longer; later boots reach the menu in about 15 s. Maps,
    music and movies are read from the SD card as they are needed.
 
@@ -88,8 +90,9 @@ never run the game shows a plain text screen until the game's archives are
 open. Without a card or the game's data it says what is missing and looks
 again every few seconds, so the card can be put in with the board running.
 
-**F12** in a mission opens **Board Settings**, a dialog in the game's own
-style (the game pauses under it, as under its Options):
+**F12**, in the main menu or in a mission, opens **Board Settings**, a
+dialog in the game's own style (the game pauses under it, as under its
+Options):
 
 | Setting | | Default |
 |---|---|---|
@@ -97,8 +100,10 @@ style (the game pauses under it, as under its Options):
 | Volume | Off–16 | 16 |
 | Mouse Speed | 0.2x–4.0x | 1.0x |
 | Invert Mouse Y | up and down swapped (the pointer follows the hand) | on |
-| Swap Mouse Buttons | a left-handed mouse | off |
+| Swap Buttons | a left-handed mouse | off |
 | Screen Shake | the 2-pixel jolt on big explosions | off |
+| Smooth Motion | what moves is drawn between the game's steps too | on |
+| Show FPS | the frames shown a second, above the game | off |
 
 Its buttons: Save (to `/CnCRA/frank-redalert.ini`), Restart, OK. The mouse
 works it, or the keys: Up/Down, Left/Right, Enter, Esc. The game's own
@@ -128,7 +133,7 @@ and the submodule: `git clone --recursive`, or `git submodule update --init`
 
 Build directories are `build/<board>[-hid]`, the image
 `RA/<board>_frank-redalert.uf2` in it. Options: `CLEAN=1`, any
-`-DOPTION=...` (frank-sdk's: `-DFRANK_CPU_MHZ=`, `-DFRANK_PSRAM_MHZ=`,
+`-DOPTION=...` (frank-sdk's: `-DFRANK_PSRAM_MHZ=`,
 `-DFRANK_FLASH_MHZ=`, ...; the defaults are the board file's tuned ones),
 `FRANK_SDK=DIR` for another frank-sdk checkout. Clone setup, once:
 `FRANK/tools/install-hooks.sh`.
@@ -139,11 +144,20 @@ Build directories are `build/<board>[-hid]`, the image
 it to the visible page, which here is the HDMI frame in SRAM: core 1 scans it
 out with the palette, and the mouse cursor is laid over it during the scan,
 so it never has to be drawn into the picture. The drawing primitives mark
-the rows they change (in 8-row bands, `FRANK/dirty.cpp`) and the copy moves
-only those, with a full copy on a redraw and every 8th frame. The copy
+what they change (in blocks of 32×8 pixels, `FRANK/dirty.cpp`) and the copy
+moves only those, with a full copy on a redraw and every 8th frame. The copy
 starts just ahead of the scan line and waits whenever the scan is about to
 reach the row it is copying, so no row is ever shown half copied (measured:
 0 in a 96-unit battle).
+
+**Smooth motion.** `FRANK/smooth.cpp` notes where everything in view is
+before a logic step and after it. While the game waits for the next step, it
+draws what moved part of the way, once per refresh of the screen, when there
+is time for it. The objects themselves are not touched.
+
+**Sprites.** The game unpacked a sprite each time it drew it.
+`FRANK/sprites.cpp` unpacks each frame once and keeps it as runs of visible
+pixels in 1 MB of PSRAM.
 
 **Memory.** The sprite, map tile and decompression code and the HDMI
 scanout run from SRAM; the game's globals and heap live in PSRAM (dlmalloc).
@@ -155,7 +169,7 @@ each entry has sectors of its own, erased before it is written, every page
 is read back, and an entry counts only once it is marked complete, after
 all its data (`cache` on the console checks each entry's CRC).
 
-**Sound.** The game's mixer fills an SRAM ring from a timer on core 0; the
+**Sound.** The game's mixer and its channels' buffers are in SRAM. It fills an SRAM ring from a timer on core 0; the
 HDMI data-island interrupt on core 1 plays it and never waits on PSRAM. The
 board's DAC or codec plays through frank-sdk's `frank_audio` (its DMA
 interrupt on core 0); the settings switch between the two while the game
@@ -181,6 +195,9 @@ USB; the UART on TW). `FRANK/tools/` drives the board through it:
   commands (`spawn N TYPE [enemy]`, `hunt`, `reveal`, `units`, `noend`,
   `shake on|off`),
   `record NAME SECONDS` / `snap NAME` (HDMI capture with sound).
+- The console's own checks: `sprites check` (each sprite drawn the game's way
+  too and compared), `trails` (the map as drawn against a full redraw),
+  `smooth on|off`, `showfps on|off`.
 - `console.py` (raw console, `shot`, `get`/`put` files: on a USB console
   with no USB host beside it), `prof.py` (maps PC
   samples to functions), `flicker.py`, `report.py`, `swd_bootsel.sh` (a hung

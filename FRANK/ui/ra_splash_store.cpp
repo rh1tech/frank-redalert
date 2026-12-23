@@ -46,10 +46,10 @@ void Frank_Splash_Store(const Frank_Splash_File *files, int n)
          * hangs the bus, as the first try on the M2 did) */
         static uint8_t page[FLASH_PAGE_SIZE];
         for (uint32_t at = 0; at < erase; at += FLASH_SECTOR_SIZE) {
-            frank_flash_erase(RA_SPLASH_OFFSET + at, FLASH_SECTOR_SIZE);
+            ra_flash_erase(RA_SPLASH_OFFSET + at, FLASH_SECTOR_SIZE);
             for (uint32_t p = at; p < at + FLASH_SECTOR_SIZE; p += FLASH_PAGE_SIZE) {
                 memcpy(page, blob + p, FLASH_PAGE_SIZE);
-                frank_flash_program(RA_SPLASH_OFFSET + p, page, FLASH_PAGE_SIZE);
+                ra_flash_program(RA_SPLASH_OFFSET + p, page, FLASH_PAGE_SIZE);
             }
         }
         printf("splash: the title art and fonts kept in flash (%lu bytes)\n", (unsigned long)size);

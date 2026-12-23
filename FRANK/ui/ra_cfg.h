@@ -23,6 +23,8 @@ typedef struct {
     int mouse_invert; /* up and down swapped: on, so the pointer follows the hand */
     int mouse_swap;   /* the left and right buttons swapped */
     int shake;        /* the game's screen shake on big explosions */
+    int smooth;       /* what moves drawn between the game's steps too (FRANK/smooth.cpp) */
+    int show_fps;     /* the frames shown a second, above the game */
 } ra_cfg_t;
 
 extern ra_cfg_t ra_cfg;

@@ -9,7 +9,9 @@
  * at boot by platform.c) is put back afterwards, as in frank-diablo's
  * dx_fcache.c. Interrupts off meanwhile (with PIO-USB its SOFs go on from
  * SRAM, so the keyboard and mouse stay connected: frank-sdk); core 1 (the
- * HDMI line interrupt) runs from SRAM and reads only SRAM.
+ * HDMI line interrupt) runs from SRAM and reads only SRAM. Named ra_flash_*:
+ * frank-sdk has a frank_flash_erase/program of its own, with another
+ * argument, and the linker does not notice the difference.
  */
 
 #include "frank_flash.h"
@@ -36,5 +38,5 @@ static void __no_inline_not_in_flash_func(flash_op)(uint32_t offs, const uint8_t
     frank_input_flash_end(s);
 }
 
-void frank_flash_erase(uint32_t offs, size_t size) { flash_op(offs, NULL, size); }
-void frank_flash_program(uint32_t offs, const uint8_t *data, size_t size) { flash_op(offs, data, size); }
+void ra_flash_erase(uint32_t offs, size_t size) { flash_op(offs, NULL, size); }
+void ra_flash_program(uint32_t offs, const uint8_t *data, size_t size) { flash_op(offs, data, size); }

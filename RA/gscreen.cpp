@@ -484,11 +484,10 @@ void GScreenClass::Blit_Display(void)
 			extern void Frank_Blit_Begin(void);
 			extern void Frank_Blit_End(void);
 			Frank_Blit_Begin();
-			// frank-ra: only the rows drawn since the last copy (the drawing
-			// primitives mark them in bands: FRANK/dirty.cpp); all on a full
+			// frank-ra: only what was drawn since the last copy (the drawing
+			// primitives mark it in blocks: FRANK/dirty.cpp); all on a full
 			// redraw, and every 8th copy (anything drawn past the primitives)
 			extern void Frank_Dirty_Page(unsigned char *base, int pitch, int rows);
-			extern bool Frank_Dirty_Next(int *y0, int *y1);
 			extern void Frank_Dirty_Clear(void);
 			extern void Frank_Blit_Rows(int rows);
 			// frank-ra: the copy kept off the scan line (FRANK/display_frank.cpp)
@@ -502,11 +501,9 @@ void GScreenClass::Blit_Display(void)
 				Frank_Copy_Rows(HidPage.Get_Offset(), frank_hp, SeenBuff.Get_Offset(), frank_sp, HidPage.Get_Width(), 0, HidPage.Get_Height());
 				Frank_Blit_Rows(HidPage.Get_Height());
 			} else {
-				int frank_y0, frank_y1;
-				while (Frank_Dirty_Next(&frank_y0, &frank_y1)) {
-					Frank_Copy_Rows(HidPage.Get_Offset(), frank_hp, SeenBuff.Get_Offset(), frank_sp, HidPage.Get_Width(), frank_y0, frank_y1);
-					Frank_Blit_Rows(frank_y1 - frank_y0);
-				}
+				extern void Frank_Copy_Dirty(const unsigned char *src, int src_pitch, unsigned char *dst, int dst_pitch, int rows);
+				Frank_Copy_Dirty(HidPage.Get_Offset(), frank_hp, SeenBuff.Get_Offset(), frank_sp, HidPage.Get_Height());
+				Frank_Dirty_Clear();
 				extern void Frank_Dirty_Verify(const unsigned char *seen, int seen_pitch, int width);
 				Frank_Dirty_Verify(SeenBuff.Get_Offset(), frank_sp, HidPage.Get_Width());
 			}

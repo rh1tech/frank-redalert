@@ -5,7 +5,7 @@
 #include "iconcach.h"
 #include "gbuffer.h"
 #ifdef FRANK_RA_BOARD
-void Frank_Dirty(void *viewport, int y, int h); // frank-ra: FRANK/dirty.cpp
+void Frank_Dirty_Rect(void *viewport, int x, int y, int w, int h); // frank-ra: FRANK/dirty.cpp
 #endif
 
 static void const *LastIconset = NULL;
@@ -119,7 +119,7 @@ void Buffer_Draw_Stamp_Clip(void const *thisptr, void const *icondata, int icon,
     if(x_pixel + IconWidth < min_x || y_pixel + IconHeight < min_y)
         return;
 #ifdef FRANK_RA_BOARD
-    Frank_Dirty((void *)thisptr, y_pixel, IconHeight); // frank-ra: rows written (FRANK/dirty.cpp)
+    Frank_Dirty_Rect((void *)thisptr, x_pixel, y_pixel, IconWidth, IconHeight); // frank-ra: what is written (FRANK/dirty.cpp)
 #endif
 
     // Now, clip the x, y, width, and height variables to be within the

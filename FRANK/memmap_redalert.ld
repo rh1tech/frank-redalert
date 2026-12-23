@@ -60,7 +60,7 @@ SECTIONS
         *libgcc.a:cmse_nonsecure_call.o
         /* frank-diablo: the engine's sprite and tile renderers run from
          * SRAM, out of the XIP cache (INCLUDE'd list, see CMakeLists.txt) */
-        *(EXCLUDE_FILE(*libgcc.a:_udivmoddi4.o *libgcc.a:_aeabi_ldivmod.o *libgcc.a:_aeabi_uldivmod.o *libc.a:*lib_a-mem*.o *libc.a:*libc_a-mem*.o *libg.a:*libc_a-mem*.o *libm.a: *drawbuff.cpp.o *shape.cpp.o *2keyfbuf.cpp.o *winasm.cpp.o *iconcach.cpp.o *lcwuncmp.cpp.o *dirty.cpp.o) .text*)
+        *(EXCLUDE_FILE(*libgcc.a:_udivmoddi4.o *libgcc.a:_aeabi_ldivmod.o *libgcc.a:_aeabi_uldivmod.o *libc.a:*lib_a-mem*.o *libc.a:*libc_a-mem*.o *libg.a:*libc_a-mem*.o *libm.a: *drawbuff.cpp.o *shape.cpp.o *2keyfbuf.cpp.o *winasm.cpp.o *iconcach.cpp.o *lcwuncmp.cpp.o *dirty.cpp.o *sprites.cpp.o) .text*)
         *(.flashtext*)
         *(.fini)
         /* Pull all c'tors into .text */

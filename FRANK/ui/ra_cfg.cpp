@@ -24,6 +24,8 @@ ra_cfg_t ra_cfg = {
     1,  /* mouse_invert */
     0,  /* mouse_swap */
     0,  /* shake */
+    1,  /* smooth */
+    0,  /* show_fps */
 };
 
 static const struct {
@@ -37,13 +39,22 @@ static const struct {
     {"mouse_invert", &ra_cfg.mouse_invert, 0, 1},
     {"mouse_swap", &ra_cfg.mouse_swap, 0, 1},
     {"screen_shake", &ra_cfg.shake, 0, 1},
+    {"smooth_motion", &ra_cfg.smooth, 0, 1},
+    {"show_fps", &ra_cfg.show_fps, 0, 1},
 };
 #define NFIELDS (int)(sizeof(fields) / sizeof(fields[0]))
 
 #ifdef FRANK_RA_BOARD
 extern bool Frank_Screen_Shake; /* FRANK/ra_cmds.cpp */
+extern bool Frank_Smooth;       /* FRANK/smooth.cpp */
+extern bool Frank_Show_Fps;     /* FRANK/display_frank.cpp */
 
-void ra_cfg_apply(void) { Frank_Screen_Shake = ra_cfg.shake != 0; }
+void ra_cfg_apply(void)
+{
+    Frank_Screen_Shake = ra_cfg.shake != 0;
+    Frank_Smooth = ra_cfg.smooth != 0;
+    Frank_Show_Fps = ra_cfg.show_fps != 0;
+}
 
 /* the whole file, or false */
 static bool read_all(char *text, int n)
@@ -101,10 +112,10 @@ void ra_cfg_load(void)
         }
     }
     ra_cfg_apply();
-    printf("settings: sound %s, volume %d, mouse speed %d.%d%s%s, screen shake %s\n", ra_cfg.sound_out ? "I2S" : "HDMI",
+    printf("settings: sound %s, volume %d, mouse speed %d.%d%s%s, screen shake %s, smooth motion %s\n", ra_cfg.sound_out ? "I2S" : "HDMI",
            ra_cfg.volume, ra_cfg.mouse_speed / 10,
            ra_cfg.mouse_speed % 10, ra_cfg.mouse_invert ? ", inverted" : "", ra_cfg.mouse_swap ? ", buttons swapped" : "",
-           ra_cfg.shake ? "on" : "off");
+           ra_cfg.shake ? "on" : "off", ra_cfg.smooth ? "on" : "off");
 }
 
 bool ra_cfg_save(void)

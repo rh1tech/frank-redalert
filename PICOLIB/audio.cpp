@@ -1,3 +1,4 @@
+// Modified for frank-redalert (RP2350 port), 2026. Changes are marked "frank-ra:".
 #include <algorithm>
 #include <cassert>
 #include <cstring>
@@ -26,6 +27,9 @@ static const int8_t ima_adpcm_index_table[] = {
     -1, -1, -1, -1, 2, 4, 6, 8
 };
 
+#ifdef FRANK_RA_BOARD
+[[gnu::section(".time_critical.ima_steps")]]
+#endif
 static const int16_t ima_adpcm_step_table[89] = { 
     7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 
     19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 
@@ -48,7 +52,17 @@ int StreamLowImpact;
 
 static int ScoreVolume = 255;
 
-[[gnu::section(".psram_data")]] static int16_t psram_sample_buffers[MAX_SFX * STREAM_SAMPLES];
+#ifdef FRANK_RA_BOARD
+// frank-ra: the channels' buffers, the mixer and the ADPCM decoder in SRAM:
+// from PSRAM and flash they took 12% of the time
+#include "pico.h"
+#define RA_HOT __noinline __attribute__((section(".time_critical.audio")))
+[[gnu::section(".sram_bss.audio")]]
+#else
+#define RA_HOT
+[[gnu::section(".psram_data")]]
+#endif
+static int16_t psram_sample_buffers[MAX_SFX * STREAM_SAMPLES];
 
 static AudioCallback ExtraCallback = NULL;
 
@@ -89,7 +103,7 @@ static int Calculate_Volume(int vol)
     return vol * (32767) / (255 * 255);
 }
 
-static uint8_t *DecodeADPCMBlock(ChannelState &chan, int block_size, uint8_t *in_ptr)
+static uint8_t *RA_HOT DecodeADPCMBlock(ChannelState &chan, int block_size, uint8_t *in_ptr)
 {
     auto clamp = [](int v, int min, int max)
     {
@@ -295,7 +309,7 @@ static bool RefillStream(ChannelState &chan)
 }
 
 // from driver
-void audio_callback(int16_t *data, int count)
+void RA_HOT audio_callback(int16_t *data, int count)
 {
     memset(data, 0, count * sizeof(int16_t));
 
@@ -340,6 +354,21 @@ void audio_callback(int16_t *data, int count)
         }
 
         // assuming refill always produces enough
+#ifdef FRANK_RA_BOARD
+        // frank-ra: the same in straight runs
+        int s = 0;
+        while(s < count && chan.stream_in != chan.stream_out)
+        {
+            const int from = chan.stream_out, to = chan.stream_in > from ? chan.stream_in : STREAM_SAMPLES;
+            const int n = std::min(count - s, to - from), volume = chan.volume;
+            const int16_t *in = chan.stream_samples + from;
+            for(int i = 0; i < n; i++)
+                data[s + i] += (in[i] * volume) >> 15;
+            s += n;
+            chan.stream_out = (from + n) & (STREAM_SAMPLES - 1);
+        }
+        continue;
+#endif
         for(int s = 0; s < count && chan.stream_in != chan.stream_out; s++)
         {
             data[s] += (chan.stream_samples[chan.stream_out] * chan.volume) >> 15;

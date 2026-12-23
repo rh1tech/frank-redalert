@@ -19,6 +19,7 @@
 #include "display.h"
 #include "dx_video.h"
 #include "frank/platform.h"
+#include "ui/font6x8.h"
 #include "ui/ra_welcome.h"
 extern "C" {
 #include "psx_video.h"
@@ -27,6 +28,8 @@ extern "C" {
 #define GAME_W 640
 #define GAME_H 400
 #define GAME_TOP ((DX_H - GAME_H) / 2)
+
+const uint8_t (*Frank_Palette(void))[4];
 
 void pre_init_display() {}
 
@@ -103,8 +106,44 @@ void Frank_Shake(void) { flk_shook = true; }
 
 void Frank_Blit_Begin(void) { blit_t0 = time_us_32(); }
 
+/* the frames shown in the last second (the F12 setting), in the black
+ * above the game: over nothing of its own */
+bool Frank_Show_Fps;
+
+static void fps_counter(void)
+{
+    static uint32_t t0, n;
+    static bool on;
+    n++;
+    const uint32_t now = time_us_32(), dt = now - t0;
+    if (dt < 1000000u && on == Frank_Show_Fps) return;
+    const bool text = Frank_Show_Fps && on;
+    char s[12];
+    snprintf(s, sizeof(s), "%3lu FPS", (unsigned long)((n * 1000000ull + dt / 2) / dt));
+    t0 = now;
+    n = 0;
+    if (!Frank_Show_Fps && !on) return;
+    on = Frank_Show_Fps;
+    /* the lightest of the game's colours as they are now */
+    const uint8_t(*pal)[4] = Frank_Palette();
+    int best = 0;
+    for (int i = 1; i < 256; i++)
+        if (pal[i][0] + pal[i][1] + pal[i][2] > pal[best][0] + pal[best][1] + pal[best][2]) best = i;
+    const int w = 7 * 12, x0 = DX_W - 12 - w, y0 = 12;
+    for (int y = 0; y < 16; y++) {
+        uint8_t *d = dx_video_front() + (y0 + y) * DX_W + x0;
+        memset(d, 0, w);
+        for (int i = 0; text && s[i]; i++) {
+            const uint8_t g = font6x8[s[i] - 32][y >> 1];
+            for (int b = 0; b < 12; b++)
+                if (g & (0x80 >> (b >> 1))) d[i * 12 + b] = (uint8_t)best;
+        }
+    }
+}
+
 void Frank_Blit_End(void)
 {
+    fps_counter();
     blit_us += time_us_32() - blit_t0;
     blits++;
     if (!dx_flk_on) {
@@ -168,12 +207,54 @@ void Frank_Copy_Rows(const uint8_t *src, int src_pitch, uint8_t *dst, int dst_pi
     for (int y = y0; y < split; y++) copy_row(src + y * src_pitch, dst + y * dst_pitch, width, line0 + y);
 }
 
+/* the same for what was drawn since the last copy (FRANK/dirty.cpp) */
+uint32_t Frank_Dirty_Row(int y);
+int Frank_Dirty_Col(void);
+
+static bool copy_marked(const uint8_t *src, uint8_t *dst, int line, uint32_t m)
+{
+    if (!m) return false;
+    uint32_t b;
+    bool waited = false;
+    if (line >= 0 && line < DX_H)
+        while ((b = psxv_beam_line()) == (uint32_t)line || b + 1 == (uint32_t)line) waited = true;
+    beam_waits += waited;
+    const int col = Frank_Dirty_Col();
+    while (m) {
+        const int c0 = __builtin_ctz(m), n = __builtin_ctz(~(m >> c0));
+        memcpy(dst + c0 * col, src + c0 * col, (size_t)(n * col));
+        m &= ~(((1u << n) - 1) << c0); /* 20 columns: n is never 32 */
+        blit_rows += (uint32_t)n;
+    }
+    return true;
+}
+
+static uint32_t blit_part; /* sums of columns, for "fps" */
+
+void Frank_Copy_Dirty(const uint8_t *src, int src_pitch, uint8_t *dst, int dst_pitch, int rows)
+{
+    const uint32_t before = blit_rows;
+    const int line0 = (int)((dst - dx_video_front()) / DX_W);
+    int y0 = 0, y1 = rows;
+    while (y0 < y1 && !Frank_Dirty_Row(y0)) y0++;
+    while (y1 > y0 && !Frank_Dirty_Row(y1 - 1)) y1--;
+    int split = (int)psxv_beam_line() - line0 + BEAM_AHEAD;
+    if (split <= y0 || split >= y1) split = y0;
+    for (int y = split; y < y1; y++) copy_marked(src + y * src_pitch, dst + y * dst_pitch, line0 + y, Frank_Dirty_Row(y));
+    for (int y = y0; y < split; y++) copy_marked(src + y * src_pitch, dst + y * dst_pitch, line0 + y, Frank_Dirty_Row(y));
+    blit_part += blit_rows - before; /* columns: 20 to a row */
+    blit_rows = before + blit_part / 20;
+    blit_part %= 20;
+}
+
 /* frames since the last call, their average and longest time */
 void Frank_Audio_Report(void); // FRANK/audio_frank.cpp
 
 void Frank_Fps_Report(void)
 {
     Frank_Audio_Report();
+    extern void Frank_Smooth_Report(void); // FRANK/smooth.cpp
+    Frank_Smooth_Report();
     if (blits) {
         printf("BLIT %lu copies to the screen, %lu us each, %lu rows each, %lu rows waited for the scan\n", (unsigned long)blits,
                (unsigned long)(blit_us / blits), (unsigned long)(blit_rows / blits), (unsigned long)beam_waits);

@@ -9,16 +9,16 @@
 cmake_minimum_required(VERSION 3.19)
 
 # The boards (frank-sdk board files): HDMI over HSTX (the 640x480 frame
-# scanned out by psx_video), 16 MB of flash (the MIX cache takes 14 MB of
-# it), 8 MB of PSRAM.
+# scanned out by psx_video), 16 MB of flash (the MIX cache takes 13.7 MB
+# of it), 8 MB of PSRAM.
 #   M2  FRANK M2: TDA1387 I2S DAC, USB host on the native port, PS/2
 #   NA  FRANK Next rev A, NB rev B (the master): TLV320 codec, USB hub on
 #       the native port, the microSD on SDIO
-#   FZ  FRANK Z0 (378 MHz): TLV320 codec, USB host on PIO-USB
+#   FZ  FRANK Z0: TLV320 codec, USB host on PIO-USB
 #   FN  FRANK Nano: no DAC (sound on HDMI), USB host on PIO-USB
 #   TW  UKTailwind Pico Computer 3: PCM5102A I2S DAC, USB hub, PS/2
 #   OL  Olimex RP2350pc: ES8311 codec, USB hub on the native port
-#   AF  Adafruit Fruit Jam (252 MHz): TLV320 codec, USB host on PIO-USB
+#   AF  Adafruit Fruit Jam: TLV320 codec, USB host on PIO-USB
 set(RA_BOARDS M2 NA NB FZ FN TW OL AF)
 set(FRANK_BOARD "M2" CACHE STRING "Board: ${RA_BOARDS}")
 string(TOUPPER "${FRANK_BOARD}" FRANK_BOARD)

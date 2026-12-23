@@ -11,8 +11,8 @@
 extern "C" {
 #endif
 /* flash_range_erase / flash_range_program, the fast flash timing kept */
-void frank_flash_erase(uint32_t offs, size_t size);
-void frank_flash_program(uint32_t offs, const uint8_t *data, size_t size);
+void ra_flash_erase(uint32_t offs, size_t size);
+void ra_flash_program(uint32_t offs, const uint8_t *data, size_t size);
 #ifdef __cplusplus
 }
 #endif

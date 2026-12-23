@@ -15,8 +15,8 @@
 #            are the same either way (the console on the native port, the
 #            host on PIO-USB)
 #   host:    the SDL2 desktop build (rasdl) in build/host instead
-# Clocks are the board file's (frank-sdk boards/<board>.yaml; M2: CPU 504
-# MHz, PSRAM 168 MHz, flash 126 MHz); -DFRANK_CPU_MHZ=... etc. override.
+# Clocks: the CPU at 504 MHz on every board; PSRAM and flash as in the board
+# file (frank-sdk boards/<board>.yaml; M2: 168 and 126 MHz).
 # The sound's output (HDMI or the board's DAC) is chosen in the game (F12).
 # Build dir: build/<board>[-hid]. Incremental; CLEAN=1 starts over.
 # Output: <build dir>/RA/<board>_frank-redalert.uf2

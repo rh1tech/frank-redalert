@@ -240,7 +240,7 @@ static void art_footer(void)
         snprintf(buf, sizeof(buf), "%s", Frank_Board_Label());
     art_restore(0, ART_Y + 400, DX_W, DX_H);
     text_c(f_8pt, -1, DX_W / 2, ART_Y + 404, buf, x_dim);
-    text_c(f_8pt, -1, DX_W / 2, ART_Y + 420, "Port (c) 2026 Mikhail Matveev  -  github.com/rh1tech/frank-redalert",
+    text_c(f_8pt, -1, DX_W / 2, ART_Y + 420, "F12: settings  -  Port (c) 2026 Mikhail Matveev  -  github.com/rh1tech/frank-redalert",
            x_dim);
 }
 

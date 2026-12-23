@@ -42,9 +42,11 @@
 #include "file.h"
 #include "frank_flash.h"
 
-#define CACHE_SIZE (14 * 1024 * 1024)
-#define CACHE_START (PICO_FLASH_SIZE_BYTES - CACHE_SIZE) /* 2 MB on the 16 MB boards */
-#define CACHE_END (CACHE_START + CACHE_SIZE)
+#define CACHE_START (2u * 1024 * 1024)
+/* frank-kickstart keeps the installed firmware's first sector and itself
+ * from here up (the last 260 KB of 16 MB): not ours to write */
+#define CACHE_END 0xFBF000u
+#define CACHE_SIZE (CACHE_END - CACHE_START)
 #define MAGIC "RAMIXC02"
 #define DONE 0x00000000u /* the complete word, written last (erased: 0xFFFFFFFF) */
 
@@ -78,7 +80,7 @@ static uint32_t sector_up(uint32_t v) { return (v + FLASH_SECTOR_SIZE - 1) & ~(u
 /* one page from SRAM, read back: false if the flash does not hold it */
 static bool program_page(uint32_t offs, const uint8_t *page)
 {
-    frank_flash_program(offs, page, FLASH_PAGE_SIZE);
+    ra_flash_program(offs, page, FLASH_PAGE_SIZE);
     return memcmp(nocache(offs), page, FLASH_PAGE_SIZE) == 0;
 }
 
@@ -91,8 +93,8 @@ void Pico_Flash_Cache_Init()
     /* new, or upstream's / an earlier build's: started over. Only the
      * magic's sector now; each entry erases its own when it is written */
     printf("MIX cache: new\n");
-    frank_flash_erase(CACHE_START, FLASH_SECTOR_SIZE);
-    frank_flash_erase(CACHE_START + FLASH_SECTOR_SIZE, FLASH_SECTOR_SIZE); /* the first entry's header */
+    ra_flash_erase(CACHE_START, FLASH_SECTOR_SIZE);
+    ra_flash_erase(CACHE_START + FLASH_SECTOR_SIZE, FLASH_SECTOR_SIZE); /* the first entry's header */
     static uint8_t page[FLASH_PAGE_SIZE];
     memset(page, 0xFF, sizeof(page));
     memcpy(page, MAGIC, 8);
@@ -147,7 +149,7 @@ const void *Pico_Flash_Cache(const char *filename, uint32_t start_offset, uint32
 
     /* each sector erased as the copy reaches it (an unfinished entry of an
      * earlier try goes with it) */
-    frank_flash_erase(at, FLASH_SECTOR_SIZE);
+    ra_flash_erase(at, FLASH_SECTOR_SIZE);
 
     static uint8_t page[FLASH_PAGE_SIZE]; /* SRAM: the flash is written from it */
     entry_t e;
@@ -172,7 +174,7 @@ const void *Pico_Flash_Cache(const char *filename, uint32_t start_offset, uint32
             break;
         }
         crc = crc32(crc, page, n);
-        if ((offs & (FLASH_SECTOR_SIZE - 1)) == 0) frank_flash_erase(offs, FLASH_SECTOR_SIZE);
+        if ((offs & (FLASH_SECTOR_SIZE - 1)) == 0) ra_flash_erase(offs, FLASH_SECTOR_SIZE);
         if (!program_page(offs, page)) {
             printf("%s: flash write at %x does not read back\n", filename, (unsigned)offs);
             ok = false;
@@ -195,14 +197,14 @@ const void *Pico_Flash_Cache(const char *filename, uint32_t start_offset, uint32
     entry_t *h = (entry_t *)page;
     h->crc = crc;
     h->done = DONE;
-    frank_flash_program(at, page, FLASH_PAGE_SIZE);
+    ra_flash_program(at, page, FLASH_PAGE_SIZE);
     const entry_t *f = (const entry_t *)nocache(at);
     if (f->done != DONE || f->crc != crc) {
         printf("%s: the header does not read back\n", filename);
         return NULL;
     }
     /* the next entry's place reads as free (not an earlier cache's bytes) */
-    if (end < CACHE_END) frank_flash_erase(end, FLASH_SECTOR_SIZE);
+    if (end < CACHE_END) ra_flash_erase(end, FLASH_SECTOR_SIZE);
     printf("%s stored, crc %08x\n", filename, (unsigned)crc);
     return (const void *)((const uint8_t *)XIP_BASE + at + FLASH_PAGE_SIZE);
 }

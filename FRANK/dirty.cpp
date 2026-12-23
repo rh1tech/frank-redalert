@@ -19,11 +19,12 @@
 #include "gbuffer.h"
 
 #define BAND 8
+#define COL 32
 
 static uint8_t *hid_base;  /* the hidden page's first row */
 static int hid_pitch, hid_rows;
-static uint64_t dirty;     /* bit b: rows [b * BAND, b * BAND + BAND) */
-static int next_band;      /* where Frank_Dirty_Next goes on */
+/* for each BAND rows, a bit for each COL pixels of them */
+static uint32_t dirty[64];
 
 /* "dirty": the rows each caller marks (diagnostic), counted per copy */
 static bool who_on;
@@ -62,12 +63,11 @@ void Frank_Dirty_Page(uint8_t *base, int pitch, int rows)
     hid_base = base;
     hid_pitch = pitch;
     hid_rows = rows > 64 * BAND ? 64 * BAND : rows;
-    next_band = 0;
     if (who_on) who_copies++;
 }
 
-/* rows [y, y + h) of the view port written */
-void Frank_Dirty(void *viewport, int y, int h)
+/* [x, x + w) of the rows [y, y + h) of the view port written */
+void Frank_Dirty_Rect(void *viewport, int x, int y, int w, int h)
 {
     if (!hid_base || h <= 0) return;
     GraphicViewPortClass *vp = (GraphicViewPortClass *)viewport;
@@ -76,25 +76,26 @@ void Frank_Dirty(void *viewport, int y, int h)
     intptr_t off = vp->Get_Offset() - hid_base;
     if (off < 0 || off >= (intptr_t)hid_pitch * hid_rows) return; /* another buffer */
     int r0 = (int)(off / hid_pitch) + y, r1 = r0 + h;
+    int c0 = (int)(off % hid_pitch) + x, c1 = c0 + w;
     if (r0 < 0) r0 = 0;
     if (r1 > hid_rows) r1 = hid_rows;
-    if (r1 <= r0) return;
+    if (c0 < 0) c0 = 0;
+    if (c1 > hid_pitch) c1 = hid_pitch;
+    if (r1 <= r0 || c1 <= c0) return;
     if (who_on) Who(__builtin_return_address(0), r1 - r0);
-    int b0 = r0 / BAND, b1 = (r1 - 1) / BAND;
-    dirty |= (b1 - b0 == 63 ? ~0ull : ((2ull << (b1 - b0)) - 1)) << b0;
+    c0 /= COL;
+    c1 = (c1 - 1) / COL;
+    if (c1 > 31) c1 = 31;
+    const uint32_t m = (c1 - c0 == 31 ? ~0u : (2u << (c1 - c0)) - 1) << c0;
+    for (int b = r0 / BAND; b <= (r1 - 1) / BAND; b++) dirty[b] |= m;
 }
 
-/* the next run of dirty rows, [*y0, *y1), cleared; false: no more */
-bool Frank_Dirty_Next(int *y0, int *y1)
-{
-    while (next_band < 64 && !(dirty >> next_band & 1)) next_band++;
-    if (next_band >= 64) return false;
-    int b = next_band;
-    while (next_band < 64 && (dirty >> next_band & 1)) dirty &= ~(1ull << next_band++);
-    *y0 = b * BAND;
-    *y1 = next_band * BAND > hid_rows ? hid_rows : next_band * BAND;
-    return *y1 > *y0;
-}
+/* the rows' whole width */
+void Frank_Dirty(void *viewport, int y, int h) { Frank_Dirty_Rect(viewport, -4096, y, 8192, h); }
+
+/* the columns of row y to copy, a bit for each COL pixels */
+uint32_t Frank_Dirty_Row(int y) { return dirty[y / BAND]; }
+int Frank_Dirty_Col(void) { return COL; }
 
 /* with "dirty" on: the rows of the screen that differ from the hidden
  * page after a partial copy (drawn past the marks: shown stale until the
@@ -113,4 +114,4 @@ void Frank_Dirty_Verify(const uint8_t *seen, int seen_pitch, int width)
 }
 
 /* everything clean (after a full copy) */
-void Frank_Dirty_Clear(void) { dirty = 0; }
+void Frank_Dirty_Clear(void) { memset(dirty, 0, sizeof(dirty)); }

@@ -4,7 +4,8 @@
  * Copyright (c) 2026 Mikhail Matveev <xtreme@rh1.tech>
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
- * The board's settings (F12 in a mission: RA/conquer.cpp Keyboard_Process)
+ * The board's settings (F12 in a mission: RA/conquer.cpp Keyboard_Process;
+ * in the main menu: RA/menus.cpp)
  * as one of the game's own dialogs, after its Game Controls dialog
  * (RA/gamedlg.cpp): the dialog box, the gradient font, its sliders and
  * buttons, its message boxes. The mouse works it, and the keyboard as in
@@ -26,6 +27,8 @@ enum {
     BUTTON_INVERT,
     BUTTON_SWAP,
     BUTTON_SHAKE,
+    BUTTON_SMOOTH,
+    BUTTON_FPS,
     BUTTON_SAVE,
     BUTTON_RESTART,
     BUTTON_OK,
@@ -46,7 +49,7 @@ static void sound_text(char *buf, size_t n)
 
 static void toggle_text(char *buf, size_t n, const char *what, int on) { snprintf(buf, n, "%s: %s", what, on ? "On" : "Off"); }
 
-void Frank_Settings_Dialog(void)
+void Frank_Settings_Dialog(bool menu) /* menu: over the main menu, no game behind it */
 {
     /* the dialog's layout, in the game's way (low-res units * RESFACTOR) */
     const int d_dialog_w = 232 * RESFACTOR;
@@ -63,13 +66,15 @@ void Frank_Settings_Dialog(void)
     const int d_toggle_w = d_dialog_w - 40 * RESFACTOR;
     const int d_toggle_h = 9 * RESFACTOR;
     const int d_toggle_x = d_dialog_x + 20 * RESFACTOR;
+    const int d_half_w = (d_toggle_w - d_margin1) / 2; /* two to a row */
+    const int d_half_x = d_toggle_x + d_toggle_w - d_half_w;
     const int d_sound_y = d_dialog_y + d_top_margin;
     const int d_volume_y = d_sound_y + d_toggle_h + d_margin1 * 2 + d_txt6_h;
     const int d_mouse_y = d_volume_y + d_slider_h + d_txt6_h + d_margin1 * 2 + d_txt6_h;
     const int d_invert_y = d_mouse_y + d_slider_h + d_txt6_h + d_margin1 * 2;
-    const int d_swap_y = d_invert_y + d_toggle_h + d_margin1;
-    const int d_shake_y = d_swap_y + d_toggle_h + d_margin1;
-    const int d_info_y = d_shake_y + d_toggle_h + d_margin1 * 2;
+    const int d_smooth_y = d_invert_y + d_toggle_h + d_margin1;
+    const int d_fps_y = d_smooth_y + d_toggle_h + d_margin1;
+    const int d_info_y = d_fps_y + d_toggle_h + d_margin1 * 2;
     const int d_button_h = 9 * RESFACTOR;
     const int d_button_w = 56 * RESFACTOR;
     const int d_button_y = d_dialog_y + d_dialog_h - d_button_h - d_margin1 - 4 * RESFACTOR;
@@ -77,18 +82,23 @@ void Frank_Settings_Dialog(void)
     RemapControlType *scheme = GadgetClass::Get_Color_Scheme();
     Set_Logic_Page(SeenBuff);
 
-    static char sound_label[48], invert_text[40], swap_text[40], shake_text[40];
+    static char sound_label[48], invert_text[40], swap_text[40], shake_text[40], smooth_text[40], fps_text[40];
     sound_text(sound_label, sizeof(sound_label));
     toggle_text(invert_text, sizeof(invert_text), "Invert Mouse Y", ra_cfg.mouse_invert);
-    toggle_text(swap_text, sizeof(swap_text), "Swap Mouse Buttons", ra_cfg.mouse_swap);
+    toggle_text(swap_text, sizeof(swap_text), "Swap Buttons", ra_cfg.mouse_swap);
     toggle_text(shake_text, sizeof(shake_text), "Screen Shake", ra_cfg.shake);
+
+    toggle_text(smooth_text, sizeof(smooth_text), "Smooth Motion", ra_cfg.smooth);
+    toggle_text(fps_text, sizeof(fps_text), "Show FPS", ra_cfg.show_fps);
 
     TextButtonClass sound(BUTTON_SOUND, sound_label, TPF_BUTTON, d_toggle_x, d_sound_y, d_toggle_w, d_toggle_h);
     SliderClass volume(BUTTON_VOLUME, d_slider_x, d_volume_y, d_slider_w, d_slider_h, true);
     SliderClass mouse(BUTTON_MOUSE, d_slider_x, d_mouse_y, d_slider_w, d_slider_h, true);
-    TextButtonClass invert(BUTTON_INVERT, invert_text, TPF_BUTTON, d_toggle_x, d_invert_y, d_toggle_w, d_toggle_h);
-    TextButtonClass swap(BUTTON_SWAP, swap_text, TPF_BUTTON, d_toggle_x, d_swap_y, d_toggle_w, d_toggle_h);
-    TextButtonClass shake(BUTTON_SHAKE, shake_text, TPF_BUTTON, d_toggle_x, d_shake_y, d_toggle_w, d_toggle_h);
+    TextButtonClass invert(BUTTON_INVERT, invert_text, TPF_BUTTON, d_toggle_x, d_invert_y, d_half_w, d_toggle_h);
+    TextButtonClass swap(BUTTON_SWAP, swap_text, TPF_BUTTON, d_half_x, d_invert_y, d_half_w, d_toggle_h);
+    TextButtonClass shake(BUTTON_SHAKE, shake_text, TPF_BUTTON, d_toggle_x, d_smooth_y, d_half_w, d_toggle_h);
+    TextButtonClass smooth(BUTTON_SMOOTH, smooth_text, TPF_BUTTON, d_half_x, d_smooth_y, d_half_w, d_toggle_h);
+    TextButtonClass fps(BUTTON_FPS, fps_text, TPF_BUTTON, d_toggle_x, d_fps_y, d_half_w, d_toggle_h);
     TextButtonClass save(BUTTON_SAVE, "Save", TPF_BUTTON, d_dialog_x + 14 * RESFACTOR, d_button_y, d_button_w, d_button_h);
     TextButtonClass restart(BUTTON_RESTART, "Restart", TPF_BUTTON, d_dialog_cx - d_button_w / 2, d_button_y, d_button_w,
                             d_button_h);
@@ -102,6 +112,8 @@ void Frank_Settings_Dialog(void)
     invert.Add_Tail(*commands);
     swap.Add_Tail(*commands);
     shake.Add_Tail(*commands);
+    smooth.Add_Tail(*commands);
+    fps.Add_Tail(*commands);
     save.Add_Tail(*commands);
     restart.Add_Tail(*commands);
 
@@ -113,7 +125,7 @@ void Frank_Settings_Dialog(void)
     mouse.Set_Thumb_Size(1);
     mouse.Set_Value(ra_cfg.mouse_speed - MOUSE_MIN);
 
-    TextButtonClass *buttons[BUTTON_COUNT - BUTTON_FIRST] = {&sound, NULL, NULL, &invert, &swap, &shake, &save, &restart, &okbtn};
+    TextButtonClass *buttons[BUTTON_COUNT - BUTTON_FIRST] = {&sound, NULL, NULL, &invert, &swap, &shake, &smooth, &fps, &save, &restart, &okbtn};
     int curbutton = BUTTON_OK - BUTTON_FIRST;
     okbtn.Turn_On();
 
@@ -121,7 +133,7 @@ void Frank_Settings_Dialog(void)
     while (process) {
         /* the game stays paused in a single player game, runs on in a
          * multiplayer one (the game's own dialogs do the same) */
-        if (Session.Type == GAME_NORMAL || Session.Type == GAME_SKIRMISH) {
+        if (menu || Session.Type == GAME_NORMAL || Session.Type == GAME_SKIRMISH) {
             Call_Back();
         } else if (Main_Loop()) {
             process = false;
@@ -135,8 +147,13 @@ void Frank_Settings_Dialog(void)
 #endif
         if (display) {
             Hide_Mouse();
-            Map.Flag_To_Redraw(true);
-            Map.Render();
+            if (menu) {
+                Load_Title_Page(true);
+                CCPalette.Set();
+            } else {
+                Map.Flag_To_Redraw(true);
+                Map.Render();
+            }
             Dialog_Box(d_dialog_x, d_dialog_y, d_dialog_w, d_dialog_h);
             Draw_Caption("Board Settings", d_dialog_x, d_dialog_y, d_dialog_w);
             Show_Mouse();
@@ -204,6 +221,8 @@ void Frank_Settings_Dialog(void)
         case (BUTTON_INVERT | KN_BUTTON):
         case (BUTTON_SWAP | KN_BUTTON):
         case (BUTTON_SHAKE | KN_BUTTON):
+        case (BUTTON_SMOOTH | KN_BUTTON):
+        case (BUTTON_FPS | KN_BUTTON):
         case (BUTTON_SAVE | KN_BUTTON):
         case (BUTTON_RESTART | KN_BUTTON):
         case (BUTTON_OK | KN_BUTTON):
@@ -269,7 +288,7 @@ void Frank_Settings_Dialog(void)
             break;
         case BUTTON_SWAP:
             ra_cfg.mouse_swap = !ra_cfg.mouse_swap;
-            toggle_text(swap_text, sizeof(swap_text), "Swap Mouse Buttons", ra_cfg.mouse_swap);
+            toggle_text(swap_text, sizeof(swap_text), "Swap Buttons", ra_cfg.mouse_swap);
             swap.Flag_To_Redraw();
             break;
         case BUTTON_SHAKE:
@@ -277,6 +296,18 @@ void Frank_Settings_Dialog(void)
             ra_cfg_apply();
             toggle_text(shake_text, sizeof(shake_text), "Screen Shake", ra_cfg.shake);
             shake.Flag_To_Redraw();
+            break;
+        case BUTTON_SMOOTH:
+            ra_cfg.smooth = !ra_cfg.smooth;
+            ra_cfg_apply();
+            toggle_text(smooth_text, sizeof(smooth_text), "Smooth Motion", ra_cfg.smooth);
+            smooth.Flag_To_Redraw();
+            break;
+        case BUTTON_FPS:
+            ra_cfg.show_fps = !ra_cfg.show_fps;
+            ra_cfg_apply();
+            toggle_text(fps_text, sizeof(fps_text), "Show FPS", ra_cfg.show_fps);
+            fps.Flag_To_Redraw();
             break;
         case BUTTON_SAVE:
             WWMessageBox().Process(ra_cfg_save() ? "The settings are saved to the SD card."
@@ -297,6 +328,7 @@ void Frank_Settings_Dialog(void)
         }
     }
 
+    if (menu) return; /* it draws itself anew */
     Map.Flag_To_Redraw(true);
     Map.Render();
 }

@@ -273,7 +273,8 @@ if(PICO_SDK_PATH)
 	# frank-ra: the FRANK boards' firmware (frank-sdk), hi-res (640x400:
 	# FRANK/display_frank.cpp): <board>_frank-redalert.uf2
 	add_executable(frank-redalert ${RA_SOURCES} picostub.cpp ${CMAKE_CURRENT_LIST_DIR}/../FRANK/ra_cmds.cpp
-		${CMAKE_CURRENT_LIST_DIR}/../FRANK/ra_title.cpp ${CMAKE_CURRENT_LIST_DIR}/../FRANK/ra_dialogs.cpp)
+		${CMAKE_CURRENT_LIST_DIR}/../FRANK/ra_title.cpp ${CMAKE_CURRENT_LIST_DIR}/../FRANK/ra_dialogs.cpp
+		${CMAKE_CURRENT_LIST_DIR}/../FRANK/smooth.cpp ${CMAKE_CURRENT_LIST_DIR}/../FRANK/sprites.cpp)
 	target_include_directories(frank-redalert PRIVATE ${CMAKE_CURRENT_LIST_DIR})
 	target_compile_definitions(frank-redalert PRIVATE
 		ENGLISH=1
@@ -289,6 +290,7 @@ if(PICO_SDK_PATH)
 	# and the SDK's, built in the same target, are not (ra_firmware_setup).
 	set_source_files_properties(${RA_SOURCES} picostub.cpp ${CMAKE_CURRENT_LIST_DIR}/../FRANK/ra_cmds.cpp
 		${CMAKE_CURRENT_LIST_DIR}/../FRANK/ra_title.cpp ${CMAKE_CURRENT_LIST_DIR}/../FRANK/ra_dialogs.cpp
+		${CMAKE_CURRENT_LIST_DIR}/../FRANK/smooth.cpp ${CMAKE_CURRENT_LIST_DIR}/../FRANK/sprites.cpp
 		TARGET_DIRECTORY frank-redalert PROPERTIES COMPILE_OPTIONS -fsigned-char)
 	foreach(_lib tech jshell port picolib vqa32)
 		target_compile_options(${_lib} PRIVATE -fsigned-char)

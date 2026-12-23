@@ -1,3 +1,4 @@
+// Modified for frank-redalert (RP2350 port), 2026. Changes are marked "frank-ra:".
 /*
 **	Command & Conquer Red Alert(tm)
 **	Copyright 2025 Electronic Arts Inc.
@@ -363,6 +364,11 @@ void DisplayClass::Init_Theater(TheaterType theater)
 	static TLucentType const UShadowColsSnow[USHADOW_COL_COUNT] = {
 		{LTGREEN,	BLACK,75,0}
 	};
+
+#ifdef FRANK_RA_BOARD
+	extern void Frank_Sprites_Forget(void); // frank-ra: FRANK/sprites.cpp
+	Frank_Sprites_Forget();
+#endif
 
 	/*
 	**	Invoke parent's init routine.

@@ -87,6 +87,10 @@ B<A> test;
 
 
 #include	"function.h"
+#ifdef FRANK_RA_BOARD
+#include "smooth.h" // frank-ra: FRANK/smooth.cpp
+#include "pico/time.h"
+#endif
 #ifdef WIN32
 #ifdef WINSOCK_IPX
 #include	"wsproto.h"
@@ -317,8 +321,8 @@ void Main_Game(int argc, char * argv[])
 						case SDLG_FRANK: // frank-ra: the board's settings (F12)
 							Map.Help_Text(TXT_NONE);
 							Map.Override_Mouse_Shape(MOUSE_NORMAL, false);
-							extern void Frank_Settings_Dialog(void);
-							Frank_Settings_Dialog();
+							extern void Frank_Settings_Dialog(bool menu);
+							Frank_Settings_Dialog(false);
 							Map.Revert_Mouse_Shape();
 							SpecialDialog = SDLG_NONE;
 							break;
@@ -392,8 +396,8 @@ void Main_Game(int argc, char * argv[])
 					case SDLG_FRANK: // frank-ra: the board's settings (F12)
 						Map.Help_Text(TXT_NONE);
 						Map.Override_Mouse_Shape(MOUSE_NORMAL, false);
-						extern void Frank_Settings_Dialog(void);
-						Frank_Settings_Dialog();
+						extern void Frank_Settings_Dialog(bool menu);
+						Frank_Settings_Dialog(false);
 						Map.Revert_Mouse_Shape();
 						SpecialDialog = SDLG_NONE;
 						break;
@@ -2139,6 +2143,12 @@ static void Sync_Delay(void)
 		Color_Cycle();
 		Call_Back();
 
+#ifdef FRANK_RA_BOARD
+		// frank-ra: what moves is drawn on its way meanwhile, once per
+		// refresh of the screen (FRANK/smooth.cpp)
+		if (SpecialDialog == SDLG_NONE && !Frank_Smooth_Wait()) continue;
+		unsigned frank_t0 = time_us_32();
+#endif
 		if (SpecialDialog == SDLG_NONE) {
 #ifdef WIN32
 			WWMouse->Erase_Mouse(&HidPage, TRUE);
@@ -2151,6 +2161,9 @@ static void Sync_Delay(void)
 			}
 			Map.Render();
 		}
+#ifdef FRANK_RA_BOARD
+		Frank_Smooth_Drawn(time_us_32() - frank_t0); // frank-ra:
+#endif
 	}
 	Color_Cycle();
 	Call_Back();
@@ -2271,6 +2284,11 @@ Mono_Set_Cursor(0,0);
 		}
 	}
 
+#ifdef FRANK_RA_BOARD
+	// frank-ra: smooth motion (FRANK/smooth.cpp): the last step's end drawn
+	Frank_Smooth_Frame((int)(long)FrameTimer);
+#endif
+
 	/*
 	**	Update the display, unless we're inside a dialog.
 	*/
@@ -2310,7 +2328,13 @@ Mono_Set_Cursor(0,0);
 	/*
 	**	AI logic operations are performed here.
 	*/
+#ifdef FRANK_RA_BOARD
+	Frank_Smooth_Before(); // frank-ra: what moves in this step (FRANK/smooth.cpp)
+#endif
 	Logic.AI();
+#ifdef FRANK_RA_BOARD
+	Frank_Smooth_After(); // frank-ra:
+#endif
 	TimeQuake = false;
 #ifdef FIXIT_CSII	//	checked - ajw 9/28/98
 	if (!PendingTimeQuake) {
@@ -3523,6 +3547,25 @@ void CC_Draw_Shape(void const * shapefile, int shapenum, int x, int y, WindowNum
 
 
 #ifdef WIN32
+#ifdef FRANK_RA_BOARD
+		// frank-ra: from the sprite cache (FRANK/sprites.cpp), the flags as
+		// they come out below
+		if (rotation == DIR_N && scale == 0x0100) {
+			extern bool Frank_Sprite_Draw(void const * data, int frame, int x, int y, int w, int h, GraphicViewPortClass & dest, int flags, void const * fading, void const * ghost);
+			GraphicViewPortClass frank_window(LogicPage->Get_Graphic_Buffer(),
+														WindowList[window][WINDOWX] + LogicPage->Get_XPos(),
+														WindowList[window][WINDOWY] + LogicPage->Get_YPos(),
+														WindowList[window][WINDOWWIDTH],
+														WindowList[window][WINDOWHEIGHT]);
+			int frank_flags = flags;
+			void const * frank_ghost = ghostdata;
+			if ((frank_flags & (SHAPE_FADING|SHAPE_PREDATOR)) == (SHAPE_FADING|SHAPE_PREDATOR)) {
+				frank_flags = (frank_flags & ~(SHAPE_FADING|SHAPE_PREDATOR)) | SHAPE_GHOST;
+				frank_ghost = DisplayClass::SpecialGhost;
+			}
+			if (Frank_Sprite_Draw(shapefile, shapenum, x, y, width, height, frank_window, frank_flags, fadingdata, frank_ghost)) return;
+		}
+#endif
 		/*
 		** In WIn95, build shape returns a pointer to the shape not its size
 		*/

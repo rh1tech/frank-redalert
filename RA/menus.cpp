@@ -1,3 +1,4 @@
+// Modified for frank-redalert (RP2350 port), 2026. Changes are marked "frank-ra:".
 /*
 **	Command & Conquer Red Alert(tm)
 **	Copyright 2025 Electronic Arts Inc.
@@ -836,6 +837,15 @@ int Main_Menu(unsigned long )
 		**	Dispatch the input to be processed.
 		*/
 		switch (input) {
+#ifdef FRANK_RA_UI
+			case KN_F12: // frank-ra: the board's settings (FRANK/ra_dialogs.cpp)
+				extern void Frank_Settings_Dialog(bool menu);
+				Frank_Settings_Dialog(true);
+				Set_Logic_Page(SeenBuff);
+				Keyboard->Clear();
+				display = true;
+				break;
+#endif
 			case (BUTTON_EXPAND | KN_BUTTON):
 				retval = (input & 0x7FFF) - BUTTON_EXPAND;
 				process = false;

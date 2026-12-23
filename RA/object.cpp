@@ -1,3 +1,4 @@
+// Modified for frank-redalert (RP2350 port), 2026. Changes are marked "frank-ra:".
 /*
 **	Command & Conquer Red Alert(tm)
 **	Copyright 2025 Electronic Arts Inc.
@@ -546,6 +547,12 @@ COORDINATE ObjectClass::Render_Coord(void) const
 	assert(this != 0);
 	assert(IsActive);
 
+#ifdef FRANK_RA_BOARD
+	// frank-ra: on its way between two steps (FRANK/smooth.cpp)
+	extern int Frank_Smooth_Moving;
+	extern COORDINATE Frank_Smooth_Coord(ObjectClass const * object, COORDINATE coord);
+	if (Frank_Smooth_Moving) return(Frank_Smooth_Coord(this, Center_Coord()));
+#endif
 	return(Center_Coord());
 }
 

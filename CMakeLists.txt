@@ -5,19 +5,9 @@ cmake_minimum_required(VERSION 3.12)
 # code (FRANK/board.cmake) brings the Pico SDK in
 if(FRANK_BOARD)
     include(FRANK/board.cmake)
-    # frank-ra: -DRA_MHZ=252|504 runs this clock instead of the board file's (the
-    # release images come at both): every source gets it, frank-sdk's included
-    set(RA_MHZ "" CACHE STRING "clk_sys in MHz (252 or 504) instead of the board file's")
-    if(RA_MHZ)
-        if(RA_MHZ GREATER_EQUAL 504)
-            set(_vreg VREG_VOLTAGE_1_65)
-        elseif(RA_MHZ GREATER_EQUAL 378)
-            set(_vreg VREG_VOLTAGE_1_50)
-        else()
-            set(_vreg VREG_VOLTAGE_1_10)
-        endif()
-        add_compile_definitions(FRANK_CPU_MHZ=${RA_MHZ} FRANK_VREG=${_vreg})
-    endif()
+    # frank-ra: the game needs 504 MHz: every board runs it, whatever its
+    # board file says (AF's: 252). Every source gets it, frank-sdk's included
+    add_compile_definitions(FRANK_CPU_MHZ=504 FRANK_VREG=VREG_VOLTAGE_1_65)
 
 elseif(PICO_SDK_PATH)
     include(PICOLIB/pico_sdk_import.cmake)
