@@ -248,7 +248,6 @@ RP2350 port
   port to the FRANK boards, the hi-res 640x400 screen, the welcome screen,
   Board Settings, the flash MIX cache and the board code (from
   [frank-diablo](https://github.com/rh1tech/frank-diablo)). Sister ports:
-  [frank-war2](https://github.com/rh1tech/frank-war2),
   [frank-quake2](https://github.com/rh1tech/frank-quake2),
   [frank-idtech1](https://github.com/rh1tech/frank-idtech1).
 
