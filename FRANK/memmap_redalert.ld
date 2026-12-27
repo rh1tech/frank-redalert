@@ -276,7 +276,7 @@ SECTIONS
     /* Start and end symbols must be word-aligned */
     .scratch_x : {
         __scratch_x_start__ = .;
-        *(.scratch_x.*)
+        *(SORT_BY_ALIGNMENT(.scratch_x.*))
         . = ALIGN(4);
         __scratch_x_end__ = .;
     } > SCRATCH_X AT > FLASH
@@ -284,7 +284,7 @@ SECTIONS
 
     .scratch_y : {
         __scratch_y_start__ = .;
-        *(.scratch_y.*)
+        *(SORT_BY_ALIGNMENT(.scratch_y.*))
         . = ALIGN(4);
         __scratch_y_end__ = .;
     } > SCRATCH_Y AT > FLASH

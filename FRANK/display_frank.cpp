@@ -5,7 +5,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * PICOLIB's display interface (PICOLIB/driver/display.h) on the FRANK
- * boards: HDMI 640x480@60 from the HSTX (frank-sdk's psx_video, core 1),
+ * boards: HDMI 640x480@60 from the HSTX (frank-sdk's psx_video, core 1; Z0: hdmi_pio),
  * 8-bit paletted from the SRAM frame (platform/dx_video.c). The game's
  * 640x400 screen is rows 40..439 of it; the mouse cursor is laid over the scan-out (index 0 is
  * transparent), never drawn into the frame.
@@ -21,8 +21,14 @@
 #include "frank/platform.h"
 #include "ui/font6x8.h"
 #include "ui/ra_welcome.h"
+#include "dx_pio.h"
 extern "C" {
+#if DX_PIO
+#include "hdmi_pio.h"
+uint32_t psxv_beam_line(void); // platform/dx_video.c
+#else
 #include "psx_video.h"
+#endif
 }
 
 #define GAME_W 640
@@ -38,8 +44,10 @@ void init_display()
 {
     memset(dx_video_front(), 0, DX_W * DX_H);
     psxv_init();
+#if !DX_PIO /* (hdmi_pio: 640x480 and 44.1 kHz) */
     psxv_set_mode(DX_W, DX_H);         /* frank-sdk's default is 800x600 */
     psxv_set_audio_sample_rate(44100); /* FRANK/audio_frank.cpp: the 22050 Hz mix, each sample twice */
+#endif
     dx_video_init();
 }
 

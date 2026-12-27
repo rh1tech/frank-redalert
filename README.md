@@ -25,15 +25,16 @@ Electronic Arts Inc.; no trademark rights are granted (see `LICENSE.md`).
 | FRANK Next rev B (master) | `NB` | 504 MHz | TLV320DAC3100 codec | USB hub (native port) |
 | FRANK Z0 | `FZ` | 504 MHz | TLV320DAC3100 codec | USB (PIO-USB) |
 | FRANK Nano | `FN` | 504 MHz | none (HDMI only) | USB (PIO-USB) |
-| UKTailwind Pico Computer 3 | `TW` | 504 MHz | PCM5102A I2S DAC | USB hub (native port), PS/2 |
+| UKTailwind Pico Computer 3 (no release image: frank-sdk marks it unstable) | `TW` | 504 MHz | PCM5102A I2S DAC | USB hub (native port), PS/2 |
 | Olimex RP2350pc | `OL` | 504 MHz | ES8311 codec | USB hub (native port) |
 | Adafruit Fruit Jam | `AF` | 504 MHz | TLV320DAC3100 codec | USB (PIO-USB) |
+| Waveshare RP2350-PiZero | `Z0` | 504 MHz | an I2S module | USB (both ports; a dev build: PIO-USB) |
 
 Pins and PSRAM/flash timings are frank-sdk's board files
 (`frank-sdk/boards/*.yaml`); the CPU runs at 504 MHz on every board, which
-the game needs. Every board needs HDMI on the HSTX pins
-(GPIO 12–19), 8 MB of PSRAM and 16 MB of flash. Only the M2 has been run
-with this game so far; the others are built and linted, not yet tested.
+the game needs. Every board but the PiZero (HDMI from
+the PIO) needs HDMI on the HSTX pins (GPIO 12–19), and all need 8 MB of PSRAM and 16 MB of flash. Only the M2 and
+the PiZero have been run with this game so far; the others are built and linted, not yet tested.
 
 ![Welcome screen](screenshots/welcome.png)
 ![The intro](screenshots/intro.png)
@@ -128,7 +129,7 @@ and the submodule: `git clone --recursive`, or `git submodule update --init`
 ./flash.sh [BOARD] [DIR]    # flash a dev build: "~BOOT~" on its console, then picotool
 ```
 
-`BOARD` is one of `M2 NA NB FZ FN TW OL AF`. The consoles and USB:
+`BOARD` is one of `M2 NA NB FZ FN TW OL AF Z0`. The consoles and USB:
 
 | Build | M2 | NA, NB, OL | TW | FZ, FN, AF |
 |---|---|---|---|---|

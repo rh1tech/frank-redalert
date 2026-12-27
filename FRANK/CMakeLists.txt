@@ -5,8 +5,8 @@
 # picolib, PICOLIB/CMakeLists.txt).
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-if(NOT FRANK_VIDEO_OUT STREQUAL "hdmi" OR NOT FRANK_HDMI_BACKEND STREQUAL "hstx")
-    message(FATAL_ERROR "frank-redalert: HDMI over HSTX only (640x480 lines from psx_video)")
+if(NOT FRANK_VIDEO_OUT STREQUAL "hdmi" OR NOT FRANK_HDMI_BACKEND MATCHES "^(hstx|pio)$")
+    message(FATAL_ERROR "frank-redalert: HDMI over HSTX or PIO only (640x480 lines from psx_video or hdmi_pio)")
 endif()
 
 # the firmware version, "A.BB", from version.txt ("A B"; release.sh)
@@ -29,6 +29,7 @@ set(RA_BOARD_LABEL_FN "FRANK Nano")
 set(RA_BOARD_LABEL_TW "Tailwind PC3")
 set(RA_BOARD_LABEL_OL "Olimex RP2350pc")
 set(RA_BOARD_LABEL_AF "Fruit Jam")
+set(RA_BOARD_LABEL_Z0 "RP2350-PiZero")
 
 # The flash after the firmware: the splash cache (the game's title art and
 # fonts for the welcome screen, FRANK/ui/ra_splash_store.cpp) at 1.75 MB,

@@ -6,7 +6,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # Usage: ./build.sh [BOARD] [hid] [-DOPTION=...] | host
-#   BOARD    M2 NA NB FZ FN TW OL AF (default M2; frank-sdk's board files)
+#   BOARD    M2 NA NB FZ FN TW OL AF Z0 (default M2; frank-sdk's board files)
 #   default: the board's console (the USB CDC console on the native USB,
 #            the UART on TW), the keyboard and mouse on PS/2 or PIO-USB
 #            where the board has them
@@ -40,7 +40,7 @@ for a in "$@"; do
             cmake -S . -B build/host -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo > build/host.cmake.log 2>&1 \
                 || { cat build/host.cmake.log; exit 1; }
             exec ninja -C build/host rasdl ;;
-        m2|M2|na|NA|nb|NB|fz|FZ|fn|FN|tw|TW|ol|OL|af|AF) BOARD=$(echo "$a" | tr a-z A-Z) ;;
+        m2|M2|na|NA|nb|NB|fz|FZ|fn|FN|tw|TW|ol|OL|af|AF|z0|Z0) BOARD=$(echo "$a" | tr a-z A-Z) ;;
         *) echo "unknown option $a (./build.sh -h)"; exit 1 ;;
     esac
 done

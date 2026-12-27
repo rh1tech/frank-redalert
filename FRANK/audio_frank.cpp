@@ -30,8 +30,13 @@
 #include "frank/video.h"
 #include "ui/ra_cfg.h"
 
+#include "dx_pio.h"
 extern "C" {
+#if DX_PIO
+#include "hdmi_pio.h"
+#else
 #include "hstx_data_island_queue.h"
+#endif
 }
 
 #define RATE_OUT 44100 /* the game's 22050 Hz, each sample twice */
@@ -78,6 +83,15 @@ static inline int16_t __not_in_flash_func(next_sample)(void)
 
 /* core 1, the HSTX interrupt: a data island's four 44.1 kHz frames from two
  * of the game's samples (each one, and the midpoint from the one before) */
+#if DX_PIO
+/* one frame a packet: hdmi_pio makes the four of it */
+static uint32_t __not_in_flash_func(hdmi_source)(void)
+{
+    if (out != RA_SOUND_HDMI) return 0;
+    const int16_t a = next_sample(), b = next_sample();
+    return stereo(mid(a, b));
+}
+#else
 static void __not_in_flash_func(hdmi_source)(uint32_t frames[4])
 {
     static int16_t last;
@@ -93,6 +107,7 @@ static void __not_in_flash_func(hdmi_source)(uint32_t frames[4])
     frames[3] = stereo(b);
     last = b;
 }
+#endif
 
 static void hdmi_pump(void)
 {
@@ -184,7 +199,11 @@ void init_audio()
     if (started) return;
     started = true;
     play_pos = mix_pos = 0;
+#if DX_PIO
+    hdmi_pio_set_audio_source(hdmi_source);
+#else
     hstx_di_queue_set_audio_source(hdmi_source);
+#endif
     Frank_Audio_Set_Output(ra_cfg.sound_out);
     add_repeating_timer_ms(-4, pump, NULL, &timer);
 }

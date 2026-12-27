@@ -34,4 +34,4 @@ build_one() {
 }
 export -f build_one
 export VER
-echo ${BOARDS:-M2 NA NB FZ FN OL AF} | tr ' ' '\n' | xargs -P 3 -I{} bash -c 'build_one {}'
+echo ${BOARDS:-M2 NA NB FZ FN OL AF Z0} | tr ' ' '\n' | xargs -P 3 -I{} bash -c 'build_one {}'

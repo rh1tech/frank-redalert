@@ -19,7 +19,9 @@ cmake_minimum_required(VERSION 3.19)
 #   TW  UKTailwind Pico Computer 3: PCM5102A I2S DAC, USB hub, PS/2
 #   OL  Olimex RP2350pc: ES8311 codec, USB hub on the native port
 #   AF  Adafruit Fruit Jam: TLV320 codec, USB host on PIO-USB
-set(RA_BOARDS M2 NA NB FZ FN TW OL AF)
+#   Z0  Waveshare RP2350-PiZero: HDMI from the PIO (the HSTX does not reach
+#       its pins), an I2S module, USB hosts on both ports
+set(RA_BOARDS M2 NA NB FZ FN TW OL AF Z0)
 set(FRANK_BOARD "M2" CACHE STRING "Board: ${RA_BOARDS}")
 string(TOUPPER "${FRANK_BOARD}" FRANK_BOARD)
 if(NOT FRANK_BOARD IN_LIST RA_BOARDS)
@@ -44,6 +46,24 @@ if(USB_HID AND FRANK_BOARD MATCHES "^(M2|NA|NB|TW|OL)$")
     endif()
     if(NOT DEFINED FRANK_USB_HOST)
         set(FRANK_USB_HOST native CACHE STRING "USB host: native, pio or none")
+    endif()
+endif()
+
+# Z0: both USB ports are hosts in a release; else the native one is the console
+if(FRANK_BOARD STREQUAL "Z0")
+    if(NOT DEFINED FRANK_CONSOLE)
+        if(USB_HID)
+            set(FRANK_CONSOLE none CACHE STRING "Console: usb, uart or none")
+        else()
+            set(FRANK_CONSOLE usb CACHE STRING "Console: usb, uart or none")
+        endif()
+    endif()
+    if(NOT DEFINED FRANK_USB_HOST)
+        if(USB_HID)
+            set(FRANK_USB_HOST both CACHE STRING "USB host: native, pio, both or none")
+        else()
+            set(FRANK_USB_HOST pio CACHE STRING "USB host: native, pio, both or none")
+        endif()
     endif()
 endif()
 
